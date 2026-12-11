@@ -139,7 +139,7 @@ class DatabaseExportTile extends StatelessWidget {
 
       String? outputFile = await FilePicker.platform.saveFile(
         dialogTitle: 'Export Database',
-        fileName: 'e1547_database_backup.db',
+        fileName: 'lux1547_database_backup.db',
         type: FileType.custom,
         allowedExtensions: ['db'],
         bytes: await dbFile.readAsBytes(),
