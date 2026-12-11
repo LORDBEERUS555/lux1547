@@ -2,6 +2,20 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+/// Lux1547 "Premium paw" gradient for app bars, the drawer header and
+/// the welcome screen: rich deep purple, darker towards the bottom.
+const LinearGradient luxBarGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF7B1FA2), Color(0xFF31105E)],
+);
+
+/// Lux1547 "Premium paw" accent gradient for primary buttons and the
+/// search FAB: red melting into purple.
+const LinearGradient luxAccentGradient = LinearGradient(
+  colors: [Color(0xFFE53935), Color(0xFF8E24AA)],
+);
+
 class AppStyle extends ThemeExtension<AppStyle> {
   const AppStyle({
     required this.outline,
@@ -18,8 +32,9 @@ class AppStyle extends ThemeExtension<AppStyle> {
       theme.cardColor,
     ),
     skeleton: theme.colorScheme.onSurface.withValues(alpha: 0.05),
-    smallRadius: 4,
-    largeRadius: 8,
+    // Lux1547 "Premium paw": softer, rounder corners (was 4 / 8 upstream).
+    smallRadius: 10,
+    largeRadius: 16,
   );
 
   factory AppStyle.of(BuildContext context) {

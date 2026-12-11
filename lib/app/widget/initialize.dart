@@ -27,6 +27,17 @@ class AppInit extends StatefulWidget {
 class AppInitState extends State<AppInit> {
   Key _key = UniqueKey();
 
+  /// Lux1547 v2: whether this launch came through the Weather
+  /// disguise with the disguise setting on. While disguised, the
+  /// loading screen stays a plain weather-blue spinner — no paw.
+  late final Future<bool> _disguised = _loadDisguised();
+
+  Future<bool> _loadDisguised() async {
+    if (await LauncherIdentity.entryPoint() != 'weather') return false;
+    final settings = await Settings.getInstance();
+    return settings.disguiseWeather.value;
+  }
+
   void reinitialize() => setState(() => _key = UniqueKey());
 
   Future<_AppInitData> _init() async {
@@ -56,34 +67,50 @@ class AppInitState extends State<AppInit> {
       dispose: (future) => future.then((data) => data.dispose()).ignore(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
-          return MaterialApp(
-            key: const Key('loading'),
-            theme: AppTheme.dark.data,
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: DefaultTextStyle.merge(
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+          return FutureBuilder<bool>(
+            future: _disguised,
+            builder: (context, disguiseSnapshot) {
+              if (disguiseSnapshot.data == true) {
+                return const MaterialApp(
+                  key: Key('loading'),
+                  home: Scaffold(
+                    backgroundColor: Color(0xFF2F6DB3),
+                    body: Center(
+                      child: CircularProgressIndicator(color: Colors.white),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const AppIcon(radius: 64),
-                        if (snapshot.error != null) ...[
-                          const SizedBox(height: 16),
-                          const Text('Failed to initialize'),
-                          if (kDebugMode) ...[
-                            const SizedBox(height: 8),
-                            Text(snapshot.error.toString()),
+                  ),
+                );
+              }
+              return MaterialApp(
+                key: const Key('loading'),
+                theme: AppTheme.dark.data,
+                home: Builder(
+                  builder: (context) => Scaffold(
+                    body: Center(
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const AppIcon(radius: 64),
+                            if (snapshot.error != null) ...[
+                              const SizedBox(height: 16),
+                              const Text('Failed to initialize'),
+                              if (kDebugMode) ...[
+                                const SizedBox(height: 8),
+                                Text(snapshot.error.toString()),
+                              ],
+                            ],
                           ],
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         }
 

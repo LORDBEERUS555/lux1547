@@ -253,13 +253,22 @@ class PromptFab extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        return FloatingActionButton(
-          onPressed: controller.isLoading
-              ? null
-              : () => controller.showOrAction(context, builder(context)),
-          child: controller.isShown
-              ? (confirmIcon ?? const Icon(Icons.check))
-              : icon,
+        // Lux1547 "Premium paw": red-to-purple gradient FAB.
+        return DecoratedBox(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: luxAccentGradient,
+          ),
+          child: FloatingActionButton(
+            backgroundColor: Colors.transparent,
+            elevation: 6,
+            onPressed: controller.isLoading
+                ? null
+                : () => controller.showOrAction(context, builder(context)),
+            child: controller.isShown
+                ? (confirmIcon ?? const Icon(Icons.check))
+                : icon,
+          ),
         );
       },
     );

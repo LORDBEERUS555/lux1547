@@ -88,7 +88,10 @@ class TraitsClientProvider
 class SettingsProvider extends SubProvider<AppStorage, Settings> {
   SettingsProvider({super.child, TransitionBuilder? builder})
     : super(
-        create: (context, databases) => Settings(databases.preferences),
+        create: (context, databases) {
+          Settings.migrate(databases.preferences);
+          return Settings(databases.preferences);
+        },
         builder: (context, child) => PrivateTextFields(
           child: HandednessScope(
             child: DismissScope(

@@ -7,8 +7,21 @@ import 'package:notified_preferences/notified_preferences.dart';
 class Settings extends NotifiedSettings {
   Settings(super.preferences);
 
-  static Future<Settings> getInstance() async =>
-      Settings(await SharedPreferences.getInstance());
+  /// Lux1547 v2: the theme stored as "blue" upstream is "luxPurple"
+  /// now. Enum settings are persisted by name, so the stored value is
+  /// rewritten before a Settings instance reads it. Called at every
+  /// construction site.
+  static void migrate(SharedPreferences preferences) {
+    if (preferences.getString('theme') == 'blue') {
+      preferences.setString('theme', AppTheme.luxPurple.name);
+    }
+  }
+
+  static Future<Settings> getInstance() async {
+    final preferences = await SharedPreferences.getInstance();
+    migrate(preferences);
+    return Settings(preferences);
+  }
 
   late final ValueNotifier<int> identity = createSetting(
     key: 'identity',
@@ -86,6 +99,33 @@ class Settings extends NotifiedSettings {
   late final ValueNotifier<bool> biometricAuth = createSetting<bool>(
     key: 'biometricAuth',
     initialValue: false,
+  );
+
+  // Lux1547 v2: when true, the launcher shows the Weather disguise
+  // instead of Lux1547 (see the launcher aliases in the manifest).
+  late final ValueNotifier<bool> disguiseWeather = createSetting<bool>(
+    key: 'disguiseWeather',
+    initialValue: false,
+  );
+
+  // Lux1547 v2: Favourites Live. Sources are a JSON object of the form
+  // {"artists": [...], "tags": [...], "muted": [...]} derived from the
+  // user's favourited posts; the watermark is the highest post id the
+  // feed has shown, used for the NEW badge.
+  late final ValueNotifier<String> favLiveSources = createSetting(
+    key: 'favLiveSources',
+    initialValue: '',
+  );
+  late final ValueNotifier<int> favLiveWatermark = createSetting(
+    key: 'favLiveWatermark',
+    initialValue: 0,
+  );
+
+  // Lux1547 v2: last fetched weather report for the disguise screen,
+  // as JSON, so it still shows something sensible while offline.
+  late final ValueNotifier<String> weatherCache = createSetting(
+    key: 'weatherCache',
+    initialValue: '',
   );
 
   late final ValueNotifier<bool> showBeta = createSetting<bool>(

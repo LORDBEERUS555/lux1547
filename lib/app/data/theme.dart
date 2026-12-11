@@ -17,13 +17,13 @@ const MaterialColor primarySwatch = MaterialColor(0xFF9C27B0, <int, Color>{
 });
 
 // Lux1547 rebrand: red accent (was shade400 of the primary swatch upstream).
-final Color accentColor = const Color(0xFFE53935);
+const Color accentColor = Color(0xFFE53935);
 
 enum AppTheme {
   dark,
   amoled,
   light,
-  blue;
+  luxPurple;
 
   ThemeData get data {
     switch (this) {
@@ -61,18 +61,29 @@ enum AppTheme {
             brightness: Brightness.dark,
           ),
         );
-      case AppTheme.blue:
+      case AppTheme.luxPurple:
         return M2ThemeData.from(
           colorScheme: ColorScheme.fromSwatch(
             primarySwatch: primarySwatch,
             accentColor: accentColor,
-            cardColor: const Color.fromARGB(255, 31, 60, 103),
-            backgroundColor: const Color.fromARGB(255, 15, 33, 60),
+            // Lux1547: rich purple surfaces (was upstream's blue theme).
+            cardColor: const Color.fromARGB(255, 52, 36, 80),
+            backgroundColor: const Color.fromARGB(255, 26, 17, 46),
             brightness: Brightness.dark,
           ),
         );
     }
   }
+}
+
+extension AppThemeLabel on AppTheme {
+  /// User-visible name of the theme, shown in settings and onboarding.
+  String get label => switch (this) {
+    AppTheme.dark => 'Dark',
+    AppTheme.amoled => 'AMOLED',
+    AppTheme.light => 'Light',
+    AppTheme.luxPurple => 'Lux Purple',
+  };
 }
 
 extension M2ThemeData on ThemeData {
@@ -127,13 +138,47 @@ extension M2ThemeData on ThemeData {
       backgroundColor: theme.canvasColor,
       foregroundColor: theme.iconTheme.color,
     ),
+    // Lux1547 "Premium paw": soft generous rounding, elevated cards,
+    // pill-shaped buttons, chips and toggles throughout the app.
     dialogTheme: theme.dialogTheme.copyWith(
       backgroundColor: theme.canvasColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     cardTheme: theme.cardTheme.copyWith(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       color: theme.cardTheme.color,
+      elevation: 3,
+      margin: const EdgeInsets.all(6),
+      clipBehavior: Clip.antiAlias,
+      shadowColor: Colors.black.withValues(alpha: 0.45),
+    ),
+    bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: const StadiumBorder()),
+    ),
+    chipTheme: theme.chipTheme.copyWith(shape: const StadiumBorder()),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? Colors.white : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? theme.colorScheme.primary
+            : null,
+      ),
     ),
     bannerTheme: theme.bannerTheme.copyWith(backgroundColor: theme.canvasColor),
     tooltipTheme: theme.tooltipTheme.copyWith(
@@ -142,7 +187,7 @@ extension M2ThemeData on ThemeData {
     snackBarTheme: theme.snackBarTheme.copyWith(
       behavior: SnackBarBehavior.floating,
       width: 600,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     ),
   );

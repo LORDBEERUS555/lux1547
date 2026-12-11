@@ -2,6 +2,7 @@ export 'actions.dart';
 export 'client.dart';
 export 'database.dart';
 export 'database.drift.dart';
+export 'favlive.dart';
 export 'follow.dart';
 export 'notifications.dart';
 export 'params.dart';

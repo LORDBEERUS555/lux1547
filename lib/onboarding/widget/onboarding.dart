@@ -53,64 +53,81 @@ class _OnboardingPagerState extends State<_OnboardingPager> {
     bool isLast = page == pages - 1;
     return KeyboardDismisser(
       child: LimitedWidthLayout(
-        child: Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: LimitedWidthChild(
-                child: Column(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: TextButton(
-                          onPressed: complete,
-                          child: const Text('Skip'),
+        child: DecoratedBox(
+          // Lux1547 "Premium paw": deep-purple gradient welcome flow.
+          decoration: const BoxDecoration(gradient: luxBarGradient),
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Center(
+                child: LimitedWidthChild(
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: TextButton(
+                            onPressed: complete,
+                            child: const Text('Skip'),
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: PageView(
-                        controller: controller,
-                        onPageChanged: (value) => setState(() => page = value),
+                      Expanded(
+                        child: PageView(
+                          controller: controller,
+                          onPageChanged: (value) =>
+                              setState(() => page = value),
+                          children: [
+                            const WelcomeStep(),
+                            const ThemeStep(),
+                            LoginStep(initialHost: host, onComplete: complete),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            bottomNavigationBar: SafeArea(
+              child: LimitedWidthChild(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PageDots(count: pages, active: page),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const WelcomeStep(),
-                          const ThemeStep(),
-                          LoginStep(initialHost: host, onComplete: complete),
+                          if (page > 0)
+                            TextButton(
+                              onPressed: back,
+                              child: const Text('Back'),
+                            ),
+                          const Spacer(),
+                          if (!isLast)
+                            // Lux1547 "Premium paw": gradient primary button.
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: luxAccentGradient,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: ElevatedButton(
+                                onPressed: next,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
+                                ),
+                                child: const Text('Next'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-          ),
-          bottomNavigationBar: SafeArea(
-            child: LimitedWidthChild(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _PageDots(count: pages, active: page),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (page > 0)
-                          TextButton(
-                            onPressed: back,
-                            child: const Text('Back'),
-                          ),
-                        const Spacer(),
-                        if (!isLast)
-                          ElevatedButton(
-                            onPressed: next,
-                            child: const Text('Next'),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
               ),
             ),
           ),

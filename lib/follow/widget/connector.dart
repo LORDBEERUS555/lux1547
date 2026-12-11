@@ -77,6 +77,33 @@ class FollowSeenConnector extends StatelessWidget {
   }
 }
 
+/// Lux1547 v2: reads the seen-watermark of the follow matching the
+/// current search (if any) once when the page opens and exposes it
+/// through [UnseenPostsScope], so post tiles can show the NEW badge.
+/// Marking posts as seen while the page is open does not clear badges
+/// that are already on screen.
+class FollowUnseenConnector extends StatelessWidget {
+  const FollowUnseenConnector({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final client = context.watch<Client>();
+    final params = context.watch<PostParamsController>().value;
+    final String? tags = params.poolId != null
+        ? 'pool:${params.poolId}'
+        : params.tags?.nullWhenEmpty;
+    if (tags == null) return child;
+    return SubFuture<Follow?>(
+      create: () => client.follows.getByTags(tags: tags),
+      keys: [client, tags],
+      builder: (context, snapshot) =>
+          UnseenPostsScope(watermark: snapshot.data?.latest, child: child),
+    );
+  }
+}
+
 class FollowNotificationConnector extends StatefulWidget {
   const FollowNotificationConnector({super.key, required this.child});
 

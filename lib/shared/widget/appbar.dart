@@ -146,12 +146,33 @@ class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           elevation: elevation,
           automaticallyImplyLeading: false,
-          flexibleSpace: const ScrollToTop(),
+          flexibleSpace: const GradientAppBarBackground(child: ScrollToTop()),
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(4)),
+            borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
         );
       },
+    );
+  }
+}
+
+/// Lux1547 "Premium paw": paints the deep-purple gradient behind an
+/// app bar. Bars whose theme background is fully transparent (overlay
+/// bars over fullscreen content) are left untouched.
+class GradientAppBarBackground extends StatelessWidget {
+  const GradientAppBarBackground({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color? background = Theme.of(context).appBarTheme.backgroundColor;
+    if (background != null && background.a == 0) {
+      return child ?? const SizedBox.shrink();
+    }
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: luxBarGradient),
+      child: child,
     );
   }
 }
@@ -311,7 +332,7 @@ class DefaultSliverAppBar extends StatelessWidget {
             elevation: elevation,
             forceElevated: forceElevated,
             shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(4)),
+              borderRadius: BorderRadius.all(Radius.circular(16)),
             ),
             expandedHeight: expandedHeight,
             leading: switch (leadingConfig.leading) {
@@ -330,13 +351,15 @@ class DefaultSliverAppBar extends StatelessWidget {
               ),
               null => null,
             },
-            flexibleSpace: ScrollToTop(
-              controller: scrollController,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: bottom?.preferredSize.height ?? 0,
+            flexibleSpace: GradientAppBarBackground(
+              child: ScrollToTop(
+                controller: scrollController,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: bottom?.preferredSize.height ?? 0,
+                  ),
+                  child: flexibleSpace,
                 ),
-                child: flexibleSpace,
               ),
             ),
           );

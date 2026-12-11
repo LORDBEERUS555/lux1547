@@ -9,8 +9,11 @@ class UserDrawerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Consumer<Client>(
-      builder: (context, client, child) =>
-          const DrawerHeader(child: Center(child: CurrentIdentityTile())),
+      builder: (context, client, child) => const DrawerHeader(
+        // Lux1547 "Premium paw": deep-purple gradient header.
+        decoration: BoxDecoration(gradient: luxBarGradient),
+        child: Center(child: CurrentIdentityTile()),
+      ),
     );
   }
 }

@@ -81,6 +81,7 @@ class PostImageTile extends StatelessWidget {
               ],
             ),
             Positioned(top: 0, right: 0, child: PostImageTag(post: post)),
+            Positioned(top: 0, left: 0, child: NewPostBadge(post: post)),
             if (onTap != null)
               Material(
                 type: MaterialType.transparency,

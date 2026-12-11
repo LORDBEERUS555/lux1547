@@ -20,6 +20,7 @@ void executeBackgroundTasks() => Workmanager().executeTask((
 
   try {
     storage = await initializeAppStorage();
+    Settings.migrate(storage.preferences);
     setLogLevel(
       verboseLogLevel(verbose: Settings(storage.preferences).verboseLogs.value),
     );

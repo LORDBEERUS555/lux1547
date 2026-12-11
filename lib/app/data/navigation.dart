@@ -63,6 +63,14 @@ final List<RouterDrawerDestination> rootDestintations = [
     group: _drawerFollowsGroup,
   ),
   NamedRouterDrawerDestination(
+    path: '/favourites-live',
+    name: 'Favourites Live',
+    icon: const Icon(Icons.stream),
+    builder: (context) => const FavouritesLivePage(),
+    unique: true,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
     path: '/bookmarks',
     name: 'Bookmarks',
     icon: const Icon(Icons.bookmark),

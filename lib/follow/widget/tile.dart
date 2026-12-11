@@ -130,7 +130,7 @@ class FollowTile extends StatelessWidget {
     }
 
     return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(4)),
+      borderRadius: const BorderRadius.all(Radius.circular(18)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -166,6 +166,9 @@ class FollowTile extends StatelessWidget {
                   ),
                 ),
               ),
+              // Lux1547 v2: NEW triangle while unseen posts wait.
+              if ((follow.unseen ?? 0) > 0)
+                const Positioned(top: 0, left: 0, child: NewCornerTriangle()),
               Positioned.fill(
                 child: Material(
                   type: MaterialType.transparency,

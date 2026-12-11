@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [21.2.3+111] - 2026-12-11
+### Added
+- Lux1547 "Premium paw" redesign: soft rounded cards, purple gradients, pill buttons
+- The paw logo now appears inside the app (welcome screen, app bar, About)
+- NEW badge: yellow triangle on unseen posts in Subscriptions and post grids
+- Favourites Live: a feed of new posts from the artists and tags in your favourites
+- Weather disguise: swap the launcher identity to a working weather app in Settings > Security
+### Changed
+- The purple theme is now called "Lux Purple" (was "blue")
+### Fixed
+- Application validation lint in the theme data
+
 ## [21.2.2+110] - 2026-12-08
 ### Fixed
 - Infinite loops on garbage follow tags

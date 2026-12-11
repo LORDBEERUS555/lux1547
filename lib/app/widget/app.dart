@@ -8,6 +8,7 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/task/task.dart';
 import 'package:e1547/user/user.dart';
+import 'package:e1547/weather/weather.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -65,34 +66,37 @@ class App extends StatelessWidget {
                         child: WindowShortcuts(
                           navigatorKey: navigatorKey,
                           child: SecureDisplay(
-                            child: LockScreen(
-                              child: LoadingShell(
-                                child: IdentityClientProvider(
-                                  child: NotificationHandler(
-                                    child: MultiProvider(
-                                      providers: [
-                                        TraitsClientProvider(),
-                                        ClientProvider(),
-                                        FileCacheProvider(),
-                                        TasksControllerProvider(),
-                                      ],
-                                      child: LoadingCore(
-                                        child: OnboardingGate(
-                                          child: AccountConnector(
-                                            navigatorKey: navigatorKey,
-                                            child: FollowConnector(
-                                              child: AppLinkHandler(
-                                                navigatorKey: navigatorKey,
-                                                child: NotificationOpener(
+                            child: DisguiseGate(
+                              child: LockScreen(
+                                child: LoadingShell(
+                                  child: IdentityClientProvider(
+                                    child: NotificationHandler(
+                                      child: MultiProvider(
+                                        providers: [
+                                          TraitsClientProvider(),
+                                          ClientProvider(),
+                                          FileCacheProvider(),
+                                          TasksControllerProvider(),
+                                        ],
+                                        child: LoadingCore(
+                                          child: OnboardingGate(
+                                            child: AccountConnector(
+                                              navigatorKey: navigatorKey,
+                                              child: FollowConnector(
+                                                child: AppLinkHandler(
                                                   navigatorKey: navigatorKey,
-                                                  child:
-                                                      FollowNotificationConnector(
-                                                        child: AppBubbleOverlay(
-                                                          navigatorKey:
-                                                              navigatorKey,
-                                                          child: child!,
+                                                  child: NotificationOpener(
+                                                    navigatorKey: navigatorKey,
+                                                    child:
+                                                        FollowNotificationConnector(
+                                                          child:
+                                                              AppBubbleOverlay(
+                                                                navigatorKey:
+                                                                    navigatorKey,
+                                                                child: child!,
+                                                              ),
                                                         ),
-                                                      ),
+                                                  ),
                                                 ),
                                               ),
                                             ),

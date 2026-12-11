@@ -3,6 +3,7 @@ export 'bookmark.dart';
 export 'connector.dart';
 export 'drawer.dart';
 export 'editor.dart';
+export 'favourites_live.dart';
 export 'icon.dart';
 export 'query.dart';
 export 'subscriptions.dart';
