@@ -6,6 +6,8 @@ import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/lux/widget/theme_studio.dart';
+import 'package:e1547/lux/widget/toy_panel.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +31,41 @@ class _SettingsSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lux1547 v4: a small text-entry dialog for the rule34 fields.
+Future<void> _editText(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  required ValueChanged<String> onSave,
+  bool obscure = false,
+}) async {
+  final controller = TextEditingController(text: initial);
+  final result = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: controller,
+        obscureText: obscure,
+        autofocus: true,
+        decoration: const InputDecoration(hintText: 'paste it here'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (result != null) onSave(result);
 }
 
 class SettingsPage extends StatelessWidget {
@@ -250,6 +287,17 @@ class SettingsPage extends StatelessWidget {
                       onChange: (value) => settings.handedness.value = value,
                     ),
                   ),
+                  // Lux1547 v4: the theme studio.
+                  ListTile(
+                    title: const Text('Theme studio'),
+                    subtitle: const Text('colour every part of the app'),
+                    leading: const Icon(Icons.colorize),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ThemeStudioPage(),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SectionHeader(
@@ -354,6 +402,125 @@ class SettingsPage extends StatelessWidget {
                       value: value,
                       onChanged: (value) =>
                           settings.videoQualityWarning.value = value,
+                    ),
+                  ),
+                  // Lux1547 v4: double-tap to favourite.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.doubleTapFavourite,
+                    builder: (context, value, child) => SwitchListTile(
+                      title: const Text('Double-tap favourite'),
+                      subtitle: Text(
+                        value
+                            ? 'double-tap a tile to favourite it'
+                            : 'tiles open on tap only',
+                      ),
+                      secondary: const Icon(Icons.favorite),
+                      value: value,
+                      onChanged: (value) =>
+                          settings.doubleTapFavourite.value = value,
+                    ),
+                  ),
+                  // Lux1547 v4: the toy panel.
+                  ListTile(
+                    title: const Text('Toy link'),
+                    subtitle: const Text('Lovense toys via Intiface Central'),
+                    leading: const Icon(Icons.vibration),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ToyPanelPage(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SectionHeader(
+                indent: SectionHeader.listTileIndent,
+                title: 'Notifications',
+              ),
+              // Lux1547 v4: per-source background notifications.
+              _SettingsSection(
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.notifySubscriptions,
+                    builder: (context, value, child) => SwitchListTile(
+                      title: const Text('Subscriptions'),
+                      subtitle: const Text('new posts for followed tags'),
+                      secondary: const Icon(Icons.person_add),
+                      value: value,
+                      onChanged: (value) =>
+                          settings.notifySubscriptions.value = value,
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.notifyFavLive,
+                    builder: (context, value, child) => SwitchListTile(
+                      title: const Text('Favourites Live'),
+                      subtitle: const Text(
+                        'new posts from your favourite artists and tags',
+                      ),
+                      secondary: const Icon(Icons.stream),
+                      value: value,
+                      onChanged: (value) =>
+                          settings.notifyFavLive.value = value,
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.notifyOwnPosts,
+                    builder: (context, value, child) => SwitchListTile(
+                      title: const Text('My posts'),
+                      subtitle: const Text(
+                        'favourites and comments on your uploads',
+                      ),
+                      secondary: const Icon(Icons.upload),
+                      value: value,
+                      onChanged: (value) =>
+                          settings.notifyOwnPosts.value = value,
+                    ),
+                  ),
+                ],
+              ),
+              const SectionHeader(
+                indent: SectionHeader.listTileIndent,
+                title: 'rule34',
+              ),
+              // Lux1547 v4: the user's own rule34.xxx API credentials.
+              _SettingsSection(
+                children: [
+                  ValueListenableBuilder<String>(
+                    valueListenable: settings.r34UserId,
+                    builder: (context, value, child) => ListTile(
+                      title: const Text('User ID'),
+                      subtitle: Text(value.isEmpty ? 'not set' : value),
+                      leading: const Icon(Icons.person),
+                      onTap: () => _editText(
+                        context,
+                        title: 'rule34 user id',
+                        initial: value,
+                        onSave: (text) => settings.r34UserId.value = text,
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<String>(
+                    valueListenable: settings.r34ApiKey,
+                    builder: (context, value, child) => ListTile(
+                      title: const Text('API key'),
+                      subtitle: Text(
+                        value.isEmpty ? 'not set' : 'saved on this device',
+                      ),
+                      leading: const Icon(Icons.key),
+                      onTap: () => _editText(
+                        context,
+                        title: 'rule34 API key',
+                        initial: value,
+                        obscure: true,
+                        onSave: (text) => settings.r34ApiKey.value = text,
+                      ),
+                    ),
+                  ),
+                  const ListTile(
+                    subtitle: Text(
+                      'From rule34.xxx → My Account → Options → API '
+                      'Access. Stored only on this device.',
                     ),
                   ),
                 ],

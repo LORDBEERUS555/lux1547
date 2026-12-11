@@ -19,11 +19,15 @@ class PostImageTile extends StatelessWidget {
     this.showProgress,
     this.withLowRes,
     this.onTap,
+    this.onDoubleTap,
     this.bottomBar,
   });
 
   final Post post;
   final VoidCallback? onTap;
+
+  /// Lux1547 v4: double-tap action (double-tap to favourite).
+  final VoidCallback? onDoubleTap;
   final PostImageSize? size;
   final BoxFit? fit;
   final bool? showProgress;
@@ -82,10 +86,10 @@ class PostImageTile extends StatelessWidget {
             ),
             Positioned(top: 0, right: 0, child: PostImageTag(post: post)),
             Positioned(top: 0, left: 0, child: NewPostBadge(post: post)),
-            if (onTap != null)
+            if (onTap != null || onDoubleTap != null)
               Material(
                 type: MaterialType.transparency,
-                child: InkWell(onTap: onTap),
+                child: InkWell(onTap: onTap, onDoubleTap: onDoubleTap),
               ),
           ],
         ),
@@ -234,22 +238,83 @@ void defaultPushPostDetail(BuildContext context, Post post) {
   );
 }
 
-class PostTile extends StatelessWidget {
+/// Lux1547 v4: the grid tile. With double-tap favourite enabled
+/// (the default), double-tapping the tile favourites or
+/// unfavourites the post in place, with a heart burst, instead of
+/// opening it.
+class PostTile extends StatefulWidget {
   const PostTile({super.key, required this.post, this.onTap});
 
   final Post post;
   final VoidCallback? onTap;
 
   @override
+  State<PostTile> createState() => _PostTileState();
+}
+
+class _PostTileState extends State<PostTile>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _heart = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+  );
+
+  @override
+  void dispose() {
+    _heart.dispose();
+    super.dispose();
+  }
+
+  void _doubleTap() {
+    _heart.forward(from: 0);
+    postFavoritingNotification(context, {widget.post}, widget.post.isFavorited);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return PostImageTile(
-      post: post,
-      onTap: onTap ?? () => defaultPushPostDetail(context, post),
+    final settings = context.watch<Settings>();
+    final tile = PostImageTile(
+      post: widget.post,
+      onTap: widget.onTap ?? () => defaultPushPostDetail(context, widget.post),
+      onDoubleTap: settings.doubleTapFavourite.value ? _doubleTap : null,
       bottomBar: ValueListenableBuilder<bool>(
-        valueListenable: context.watch<Settings>().showPostInfo,
+        valueListenable: settings.showPostInfo,
         builder: (context, value, child) =>
-            value ? PostInfoBar(post: post) : const SizedBox(),
+            value ? PostInfoBar(post: widget.post) : const SizedBox(),
       ),
+    );
+    if (!settings.doubleTapFavourite.value) return tile;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        tile,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Center(
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.4, end: 1.4).animate(
+                  CurvedAnimation(parent: _heart, curve: Curves.easeOut),
+                ),
+                child: FadeTransition(
+                  opacity: Tween<double>(begin: 0.95, end: 0).animate(
+                    CurvedAnimation(parent: _heart, curve: Curves.easeIn),
+                  ),
+                  child: Icon(
+                    widget.post.isFavorited
+                        ? Icons.favorite_border
+                        : Icons.favorite,
+                    color: Colors.pinkAccent,
+                    size: 64,
+                    shadows: const [
+                      Shadow(color: Colors.black54, blurRadius: 12),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -171,7 +171,7 @@ class GradientAppBarBackground extends StatelessWidget {
       return child ?? const SizedBox.shrink();
     }
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: luxBarGradient),
+      decoration: BoxDecoration(gradient: Theme.of(context).barGradient),
       child: child,
     );
   }

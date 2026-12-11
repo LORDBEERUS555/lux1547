@@ -155,6 +155,146 @@ class Settings extends NotifiedSettings {
     initialValue: '',
   );
 
+  // Lux1547 v4: background notification sources. Subscriptions
+  // (followed tags) default on, matching the stock behaviour; the
+  // Favourites Live and own-posts sources are new in v4.
+  late final ValueNotifier<bool> notifySubscriptions = createSetting<bool>(
+    key: 'notifySubscriptions',
+    initialValue: true,
+  );
+  late final ValueNotifier<bool> notifyFavLive = createSetting<bool>(
+    key: 'notifyFavLive',
+    initialValue: true,
+  );
+  late final ValueNotifier<bool> notifyOwnPosts = createSetting<bool>(
+    key: 'notifyOwnPosts',
+    initialValue: true,
+  );
+  // Highest Favourites Live post id the background check has
+  // already reported; separate from the in-app watermark so opening
+  // the feed does not silence notifications.
+  late final ValueNotifier<int> favLiveNotifyWatermark = createSetting(
+    key: 'favLiveNotifyWatermark',
+    initialValue: 0,
+  );
+  // JSON map of post id to {favourites, comments} for the user's
+  // own uploads, the baseline for own-post activity notifications.
+  late final ValueNotifier<String> ownPostStats = createSetting(
+    key: 'ownPostStats',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: mood dial position for Home and search feeds
+  // (0 = soft, 1 = wild). The neutral position shows everything.
+  late final ValueNotifier<double> moodDial = createSetting<double>(
+    key: 'moodDial',
+    initialValue: 0.625,
+  );
+
+  // Lux1547 v4: colour filter for Home and search feeds. The
+  // default colour is black — of course.
+  late final ValueNotifier<bool> colourFilterEnabled = createSetting<bool>(
+    key: 'colourFilterEnabled',
+    initialValue: false,
+  );
+  late final ValueNotifier<int> colourFilterValue = createSetting(
+    key: 'colourFilterValue',
+    initialValue: 0xFF000000,
+  );
+  // JSON map of post id to dominant colour (ARGB) for thumbnails.
+  late final ValueNotifier<String> postColourCache = createSetting(
+    key: 'postColourCache',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: double-tap a grid tile to favourite it in place.
+  late final ValueNotifier<bool> doubleTapFavourite = createSetting<bool>(
+    key: 'doubleTapFavourite',
+    initialValue: true,
+  );
+
+  // Lux1547 v4: theme studio. Custom themes as a JSON list; the
+  // active one's name (empty = stock themes only).
+  late final ValueNotifier<String> customThemes = createSetting(
+    key: 'customThemes',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> activeCustomTheme = createSetting(
+    key: 'activeCustomTheme',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: per-identity JSON stores for the notebook features.
+  late final ValueNotifier<String> tagBundles = createSetting(
+    key: 'tagBundles',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> battles = createSetting(
+    key: 'battles',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> tournaments = createSetting(
+    key: 'tournaments',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> remiShelf = createSetting(
+    key: 'remiShelf',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> offlinePacks = createSetting(
+    key: 'offlinePacks',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> shelfCache = createSetting(
+    key: 'shelfCache',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: the streak flame (app-level, not per identity).
+  late final ValueNotifier<String> streak = createSetting(
+    key: 'streak',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: the active engine of the E621/R34 switcher.
+  late final ValueNotifier<String> engine = createSetting(
+    key: 'engine',
+    initialValue: 'e621',
+  );
+  // The user's own rule34.xxx API credentials, entered in settings.
+  late final ValueNotifier<String> r34UserId = createSetting(
+    key: 'r34UserId',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> r34ApiKey = createSetting(
+    key: 'r34ApiKey',
+    initialValue: '',
+  );
+  // The user's own rule34.xxx favourites, kept locally (post ids).
+  late final ValueNotifier<String> r34Favourites = createSetting(
+    key: 'r34Favourites',
+    initialValue: '',
+  );
+
+  // Lux1547 v4: toy link (Intiface Central / Buttplug). Off until
+  // the user enables it in the toy panel.
+  late final ValueNotifier<bool> toyEnabled = createSetting<bool>(
+    key: 'toyEnabled',
+    initialValue: false,
+  );
+  late final ValueNotifier<String> toyAddress = createSetting(
+    key: 'toyAddress',
+    initialValue: 'ws://127.0.0.1:12345',
+  );
+  late final ValueNotifier<double> toyIntensity = createSetting<double>(
+    key: 'toyIntensity',
+    initialValue: 0.5,
+  );
+  late final ValueNotifier<bool> toyDriveVideos = createSetting<bool>(
+    key: 'toyDriveVideos',
+    initialValue: true,
+  );
+
   late final ValueNotifier<bool> showBeta = createSetting<bool>(
     key: 'showBeta',
     initialValue: false,

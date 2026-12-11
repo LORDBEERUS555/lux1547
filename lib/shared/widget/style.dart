@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:e1547/lux/data/custom_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Lux1547 "Premium paw" gradient for app bars, the drawer header and
@@ -15,6 +16,17 @@ const LinearGradient luxBarGradient = LinearGradient(
 const LinearGradient luxAccentGradient = LinearGradient(
   colors: [Color(0xFFE53935), Color(0xFF8E24AA)],
 );
+
+/// Lux1547 v4: the gradients of the active theme. A custom theme
+/// from the theme studio overrides them through the [LuxGradients]
+/// extension; otherwise the stock gradients apply.
+extension LuxThemeGradients on ThemeData {
+  LinearGradient get barGradient =>
+      extension<LuxGradients>()?.bar ?? luxBarGradient;
+
+  LinearGradient get accentGradient =>
+      extension<LuxGradients>()?.accent ?? luxAccentGradient;
+}
 
 class AppStyle extends ThemeExtension<AppStyle> {
   const AppStyle({

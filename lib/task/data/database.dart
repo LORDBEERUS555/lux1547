@@ -113,6 +113,24 @@ class TaskRepository extends DatabaseAccessor<GeneratedDatabase>
           .watchSingleOrNull()
           .map((row) => row?.downloadedAt);
 
+  /// Lux1547 v4: every download record of [identity], for the
+  /// Download Doctor.
+  Future<Map<int, DateTime>> allDownloads({required int identity}) async {
+    final rows = await (select(
+      downloadsTable,
+    )..where((tbl) => tbl.identity.equals(identity))).get();
+    return {for (final row in rows) row.postId: row.downloadedAt};
+  }
+
+  /// Lux1547 v4: forgets that [postId] was downloaded for
+  /// [identity], so the already-saved warning stops claiming a
+  /// file that is gone.
+  Future<void> forgetDownload(int postId, {required int identity}) =>
+      (delete(downloadsTable)
+            ..where((tbl) => tbl.identity.equals(identity))
+            ..where((tbl) => tbl.postId.equals(postId)))
+          .go();
+
   StreamFuture<Task> get(int id) => (select(
     tasksTable,
   )..where((tbl) => tbl.id.equals(id))).watchSingle().future;

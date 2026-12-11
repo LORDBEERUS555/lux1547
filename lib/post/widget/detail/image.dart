@@ -1,4 +1,5 @@
 import 'package:e1547/app/app.dart';
+import 'package:e1547/lux/widget/toy_panel.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
@@ -36,24 +37,27 @@ class PostDetailVideo extends StatelessWidget {
           : null,
       child: VideoQualityGuard(
         post: post,
-        child: Stack(
-          alignment: Alignment.center,
-          fit: StackFit.passthrough,
-          children: [
-            PostVideoWidget(post: post),
-            if (player != null)
-              Positioned.fill(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 8,
+        child: ToyDriveConnector(
+          post: post,
+          child: Stack(
+            alignment: Alignment.center,
+            fit: StackFit.passthrough,
+            children: [
+              PostVideoWidget(post: post),
+              if (player != null)
+                Positioned.fill(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 8,
+                      ),
+                      child: VideoButton(player: player, post: post),
                     ),
-                    child: VideoButton(player: player, post: post),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

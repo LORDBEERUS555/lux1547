@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:e1547/client/client.dart';
+import 'package:e1547/lux/widget/post_actions.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
@@ -77,6 +78,7 @@ class PostDetail extends StatelessWidget {
         ArtistDisplay(post: post),
         DeletionDisplay(post: post),
         LikeDisplay(post: post),
+        LuxPostActions(post: post),
         DescriptionDisplay(post: post),
       ],
     ),

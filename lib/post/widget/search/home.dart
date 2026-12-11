@@ -1,4 +1,5 @@
 import 'package:e1547/client/client.dart';
+import 'package:e1547/lux/lux.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/settings/settings.dart';
@@ -19,6 +20,7 @@ class HomePage extends StatelessWidget {
         create: (_) => PostFilter(
           client,
           comicFilter: context.watch<Settings>().comicFilter,
+          moodDial: context.watch<Settings>().moodDial,
         ),
         keys: (_) => [client],
         child: ChangeNotifierProvider(
@@ -48,6 +50,9 @@ class HomePage extends StatelessWidget {
                     endDrawer: ContextDrawer(
                       title: const Text('Posts'),
                       children: [
+                        const DrawerMoodDial(),
+                        const DrawerColourFilter(),
+                        const DrawerTagBundles(),
                         const DrawerComicFilter(),
                         const DrawerDenySwitch(),
                         DrawerTagCounter(
@@ -56,14 +61,22 @@ class HomePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    body: LimitedWidthLayout(
-                      child: ListenableBuilder(
-                        listenable: context.watch<Settings>().tileSize,
-                        builder: (context, child) => TileLayout(
-                          tileSize: context.watch<Settings>().tileSize.value,
-                          child: const PostList(),
+                    body: Stack(
+                      children: [
+                        LimitedWidthLayout(
+                          child: ListenableBuilder(
+                            listenable: context.watch<Settings>().tileSize,
+                            builder: (context, child) => TileLayout(
+                              tileSize: context
+                                  .watch<Settings>()
+                                  .tileSize
+                                  .value,
+                              child: const ColourSortGate(child: PostList()),
+                            ),
+                          ),
                         ),
-                      ),
+                        const CumButton(),
+                      ],
                     ),
                   ),
                 ),

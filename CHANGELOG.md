@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [21.2.5+113] - 2026-12-11
+### Added
+- About to Cum button: one tap deals a random favourite (or favourite-artist post) full-screen from a pre-warmed pool; tap again for another
+- Theme studio: colour every part of the app (panels, background, bars, icons, buttons, accent), flat or gradient, saved as named custom themes
+- Colour filter: feeds re-sort so posts whose dominant thumbnail colour matches your pick come first (black by default); sort-only, nothing is hidden
+- Mood dial: a soft↔wild slider in the feed drawer that live-adjusts the rating mix
+- Notifications for Favourites Live and for activity on your own posts, each with its own switch next to the Subscriptions one
+- Art Tips: a browsable feed of tutorial posts
+- Download doctor: finds duplicate downloads, byte-identical files and broken files, and cleans them up item by item
+- Offline packs: pack unseen Subscriptions and Favourites Live posts (full size) for offline viewing
+- Upload helper: tag suggestions from your previous uploads on the post edit page
+- Send to Remi and More like this on the post page
+- From Remi shelf: import a list of post ids or links and browse it as a shelf
+- Battles: this-or-that duels over your favourites, a 32-post tournament bracket, and an all-time top 10
+- Hidden gems: your favourite tags re-ranked to surface high-score, low-favourite posts
+- Today's shelf: a daily shelf of unseen posts (double size on Fridays) plus a Forgotten favourites shelf
+- Streak flame: a day count in the drawer that stays lit while you open the app daily
+- Tag bundles: save named searches in the feed drawer and run them with one tap
+- Double-tap favourite: double-tap a grid tile to favourite it in place
+- E621/R34 switcher: a parallel rule34.xxx client (Gelbooru API) with its own favourites, mood dial, colour filter, bundles and About to Cum button; bring your own API key in Settings
+- Toy link: a panel that drives Lovense toys through Intiface Central (Buttplug.io) on your own network; video posts can drive the toy while they play
+
 ## [21.2.4+112] - 2026-12-11
 ### Added
 - Already saved: downloads are remembered permanently, the post page shows when a post was saved, and downloading a post you already have asks first (bulk downloads can skip the saved ones)

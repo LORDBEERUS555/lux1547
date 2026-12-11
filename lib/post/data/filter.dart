@@ -1,4 +1,5 @@
 import 'package:e1547/client/client.dart';
+import 'package:e1547/lux/data/mood.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/settings/settings.dart';
@@ -9,10 +10,15 @@ part 'filter.freezed.dart';
 
 class PostFilter extends FilterController<Post>
     implements ValueNotifier<PostFilterValue> {
-  PostFilter(this.client, {PostFilterValue? value, this.comicFilter})
-    : _value = value ?? const PostFilterValue() {
+  PostFilter(
+    this.client, {
+    PostFilterValue? value,
+    this.comicFilter,
+    this.moodDial,
+  }) : _value = value ?? const PostFilterValue() {
     client.traits.addListener(_updateDenyList);
     comicFilter?.addListener(_updateComicFilter);
+    moodDial?.addListener(_updateMoodDial);
   }
 
   final Client client;
@@ -25,6 +31,13 @@ class PostFilter extends FilterController<Post>
   ComicFilter get comicFilterMode => comicFilter?.value ?? ComicFilter.all;
 
   void _updateComicFilter() => notifyListeners();
+
+  /// Lux1547 v4: the persisted mood dial position, when the owning
+  /// page opts into it (Home and search feeds). Pages that leave
+  /// this null keep stock behaviour.
+  final ValueListenable<double>? moodDial;
+
+  void _updateMoodDial() => notifyListeners();
 
   PostFilterValue _value;
 
@@ -45,6 +58,10 @@ class PostFilter extends FilterController<Post>
   @override
   bool filter(Post post) {
     if (!allows(post)) return false;
+    final mood = moodDial;
+    if (mood != null && !MoodDial.allows(mood.value, post.rating)) {
+      return false;
+    }
     return switch (comicFilterMode) {
       ComicFilter.all => true,
       ComicFilter.noComics => !post.isComic,
@@ -170,12 +187,18 @@ class PostFilter extends FilterController<Post>
   void dispose() {
     client.traits.removeListener(_updateDenyList);
     comicFilter?.removeListener(_updateComicFilter);
+    moodDial?.removeListener(_updateMoodDial);
     super.dispose();
   }
 }
 
 class FavoritePostFilter extends PostFilter {
-  FavoritePostFilter(super.client, {super.value, super.comicFilter});
+  FavoritePostFilter(
+    super.client, {
+    super.value,
+    super.comicFilter,
+    super.moodDial,
+  });
 
   @override
   bool allows(PostSummary post) {

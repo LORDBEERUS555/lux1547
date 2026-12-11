@@ -1,3 +1,4 @@
+import 'package:e1547/lux/data/custom_theme.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -118,7 +119,12 @@ extension M2ThemeData on ThemeData {
   }
 
   static ThemeData prepareTheme(ThemeData theme) => theme.copyWith(
-    extensions: [AppStyle.from(theme)],
+    extensions: [
+      AppStyle.from(theme),
+      // Lux1547 v4: stock gradients; a custom theme replaces this
+      // extension with its own.
+      const LuxGradients(bar: luxBarGradient, accent: luxAccentGradient),
+    ],
     applyElevationOverlayColor: false,
     appBarTheme: theme.appBarTheme.copyWith(
       surfaceTintColor:

@@ -10,6 +10,9 @@ import 'package:e1547/files/files.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/lux/data/own_posts.dart';
+import 'package:e1547/post/post.dart';
+import 'package:e1547/settings/settings.dart';
 import 'package:e1547/traits/traits.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
@@ -78,17 +81,149 @@ Future<void> runClientFollowUpdate({
     database: database,
   );
 
+  // Lux1547 v4: the Subscriptions notification source can be
+  // muted in settings; the sync above still runs either way, so
+  // the in-app Subscriptions feed is untouched.
+  final settings = await Settings.getInstance();
   try {
-    await updateFollowNotifications(
-      identity: client.identity.id,
-      previous: previous,
-      updated: updated,
-      notifications: notifications,
-      cache: cache,
-    );
+    if (settings.notifySubscriptions.value) {
+      await updateFollowNotifications(
+        identity: client.identity.id,
+        previous: previous,
+        updated: updated,
+        notifications: notifications,
+        cache: cache,
+      );
+    }
   } finally {
     await cache.dispose();
   }
+
+  await runLuxBackgroundChecks(
+    client: client,
+    settings: settings,
+    notifications: notifications,
+  );
+}
+
+/// Lux1547 v4: the two new background notification sources —
+/// Favourites Live (new posts past a dedicated watermark) and
+/// activity on the user's own uploads (favourites/comments
+/// growth against a stored baseline). First sightings only set
+/// the baselines; they never notify.
+Future<void> runLuxBackgroundChecks({
+  required Client client,
+  required Settings settings,
+  required FlutterLocalNotificationsPlugin notifications,
+}) async {
+  final Logger logger = Logger('LuxNotifications', {
+    'identity': client.identity.id,
+  });
+  final username = client.identity.username;
+  if (username == null) return;
+
+  if (settings.notifyFavLive.value) {
+    try {
+      final stored = FavLiveSources.decode(settings.favLiveSources.value);
+      final sources = stored.isEmpty
+          ? await deriveFavLiveSources(client, username)
+          : stored;
+      if (!sources.isEmpty) {
+        final query = '( ${sources.query} )';
+        final posts = await client.posts.page(
+          query: PostParams(tags: query).toQuery(),
+          limit: 20,
+        );
+        if (posts.isNotEmpty) {
+          final newest = posts.map((post) => post.id).max;
+          final watermark = settings.favLiveNotifyWatermark.value;
+          final fresh = posts.where((post) => post.id > watermark).length;
+          if (watermark != 0 && fresh > 0) {
+            await notifications.show(
+              id: 0x4C5558,
+              title: 'Favourites Live',
+              body: fresh == 1 ? 'has a new post!' : 'has $fresh new posts!',
+              notificationDetails: _luxNotificationDetails(),
+              payload: json.encode(
+                NotificationPayload(
+                  identity: client.identity.id,
+                  type: 'follow',
+                  query: {'tags': query},
+                  id: fresh == 1 ? newest : null,
+                ),
+              ),
+            );
+            logger.info('Notified: Favourites Live {count}', {'count': fresh});
+          }
+          if (newest > watermark) {
+            settings.favLiveNotifyWatermark.value = newest;
+          }
+        }
+      }
+    } on Exception catch (e, s) {
+      logger.warn('Favourites Live check failed', null, e, s);
+    }
+  }
+
+  if (settings.notifyOwnPosts.value) {
+    try {
+      final uploads = await client.posts.page(
+        query: PostParams(tags: 'user:$username').toQuery(),
+        limit: 50,
+      );
+      final current = <int, OwnPostStats>{
+        for (final post in uploads)
+          post.id: OwnPostStats(
+            favourites: post.favCount,
+            comments: post.commentCount,
+          ),
+      };
+      final diff = diffOwnPosts(
+        decodeOwnPostStats(settings.ownPostStats.value),
+        current,
+      );
+      settings.ownPostStats.value = encodeOwnPostStats(diff.baseline);
+      for (final activity in diff.activity) {
+        final parts = [
+          if (activity.newFavourites > 0)
+            '+${activity.newFavourites} favourites',
+          if (activity.newComments > 0) '+${activity.newComments} comments',
+        ];
+        await notifications.show(
+          id: 1000000 + activity.postId,
+          title: 'Your post #${activity.postId}',
+          body: parts.join(' · '),
+          notificationDetails: _luxNotificationDetails(),
+          payload: json.encode(
+            NotificationPayload(
+              identity: client.identity.id,
+              type: 'follow',
+              query: {'tags': 'user:$username'},
+              id: activity.postId,
+            ),
+          ),
+        );
+        logger.info('Notified: own post {id} {body}', {
+          'id': activity.postId,
+          'body': parts.join(' · '),
+        });
+      }
+    } on Exception catch (e, s) {
+      logger.warn('Own posts check failed', null, e, s);
+    }
+  }
+}
+
+NotificationDetails _luxNotificationDetails() {
+  return const NotificationDetails(
+    android: AndroidNotificationDetails(
+      'lux_updates',
+      'Lux updates',
+      channelDescription: 'Favourites Live and activity on your own posts',
+      groupKey: followsBackgroundTaskKey,
+    ),
+    iOS: DarwinNotificationDetails(threadIdentifier: followsBackgroundTaskKey),
+  );
 }
 
 Future<void> updateFollowNotifications({

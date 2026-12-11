@@ -1,5 +1,6 @@
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
+import 'package:e1547/lux/lux.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
@@ -27,7 +28,11 @@ class PostsPage extends StatelessWidget {
         : null;
     return RouterDrawerEntry<PostsPage>(
       child: FilterControllerProvider(
-        create: (_) => PostFilter(client, comicFilter: comicFilter),
+        create: (_) => PostFilter(
+          client,
+          comicFilter: comicFilter,
+          moodDial: context.watch<Settings>().moodDial,
+        ),
         keys: (_) => [client],
         child: ChangeNotifierProvider(
           create: (_) => PostParamsController(initial: params),
@@ -70,6 +75,9 @@ class PostsPage extends StatelessWidget {
                                 context.watch<Settings>().comicFilter.value !=
                                     ComicFilter.all)
                               const DrawerComicFilter(),
+                            const DrawerMoodDial(),
+                            const DrawerColourFilter(),
+                            const DrawerTagBundles(),
                             const DrawerDenySwitch(),
                             DrawerTagCounter(
                               posts: state.data?.pages
@@ -79,17 +87,24 @@ class PostsPage extends StatelessWidget {
                             ),
                           ],
                         ),
-                        body: LimitedWidthLayout(
-                          child: ListenableBuilder(
-                            listenable: context.watch<Settings>().tileSize,
-                            builder: (context, child) => TileLayout(
-                              tileSize: context
-                                  .watch<Settings>()
-                                  .tileSize
-                                  .value,
-                              child: const PostList(),
+                        body: Stack(
+                          children: [
+                            LimitedWidthLayout(
+                              child: ListenableBuilder(
+                                listenable: context.watch<Settings>().tileSize,
+                                builder: (context, child) => TileLayout(
+                                  tileSize: context
+                                      .watch<Settings>()
+                                      .tileSize
+                                      .value,
+                                  child: const ColourSortGate(
+                                    child: PostList(),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                            const CumButton(),
+                          ],
                         ),
                       ),
                     ),

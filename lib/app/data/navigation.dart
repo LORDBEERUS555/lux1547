@@ -1,5 +1,6 @@
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/history/history.dart';
+import 'package:e1547/lux/lux.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
@@ -14,13 +15,47 @@ const String _drawerFollowsGroup = 'follows';
 const String _drawerCollectionsGroup = 'collections';
 const String _drawerSettingsGroup = 'settings';
 
+/// Lux1547 v4: engine gates for the E621/R34 switcher. The drawer
+/// reads the persisted engine when it builds; switching engines
+/// navigates to the other side's home, so the drawer is rebuilt
+/// with the new value.
+bool _onE621(BuildContext context) =>
+    context.read<Settings>().engine.value != 'r34';
+bool _onR34(BuildContext context) =>
+    context.read<Settings>().engine.value == 'r34';
+
 final List<RouterDrawerDestination> rootDestintations = [
+  NamedRouterDrawerDestination(
+    path: '/engine',
+    name: 'Switch engine',
+    icon: const Icon(Icons.swap_horiz),
+    builder: (context) => const EngineSwitchPage(),
+    group: _drawerSearchGroup,
+  ),
   NamedRouterDrawerDestination(
     path: '/',
     name: 'Home',
     icon: const Icon(Icons.home),
     builder: (context) => const HomePage(),
     unique: true,
+    visible: _onE621,
+    group: _drawerSearchGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/r34',
+    name: 'rule34',
+    icon: const Icon(Icons.explicit),
+    builder: (context) => const R34HomePage(),
+    unique: true,
+    visible: _onR34,
+    group: _drawerSearchGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/art-tips',
+    name: 'Art Tips',
+    icon: const Icon(Icons.school),
+    builder: (context) => const PostsPage(params: PostParams(tags: 'tutorial')),
+    visible: _onE621,
     group: _drawerSearchGroup,
   ),
   NamedRouterDrawerDestination(
@@ -71,6 +106,51 @@ final List<RouterDrawerDestination> rootDestintations = [
     group: _drawerFollowsGroup,
   ),
   NamedRouterDrawerDestination(
+    path: '/r34/favourites',
+    name: 'rule34 favourites',
+    icon: const Icon(Icons.favorite),
+    builder: (context) => const R34FavouritesPage(),
+    unique: true,
+    visible: _onR34,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/todays-shelf',
+    name: "Today's shelf",
+    icon: const Icon(Icons.local_library),
+    builder: (context) => const TodaysShelfPage(),
+    unique: true,
+    visible: _onE621,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/from-remi',
+    name: 'From Remi',
+    icon: const Icon(Icons.mail),
+    builder: (context) => const FromRemiPage(),
+    unique: true,
+    visible: _onE621,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/hidden-gems',
+    name: 'Hidden gems',
+    icon: const Icon(Icons.diamond),
+    builder: (context) => const HiddenGemsPage(),
+    unique: true,
+    visible: _onE621,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/battles',
+    name: 'Battles',
+    icon: const Icon(Icons.sports_kabaddi),
+    builder: (context) => const BattlesPage(),
+    unique: true,
+    visible: _onE621,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
     path: '/bookmarks',
     name: 'Bookmarks',
     icon: const Icon(Icons.bookmark),
@@ -84,6 +164,24 @@ final List<RouterDrawerDestination> rootDestintations = [
     icon: const Icon(Icons.collections),
     builder: (context) => const PoolsPage(),
     unique: true,
+    group: _drawerCollectionsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/offline-packs',
+    name: 'Offline packs',
+    icon: const Icon(Icons.luggage),
+    builder: (context) => const OfflinePacksPage(),
+    unique: true,
+    visible: _onE621,
+    group: _drawerCollectionsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/download-doctor',
+    name: 'Download doctor',
+    icon: const Icon(Icons.health_and_safety),
+    builder: (context) => const DownloadDoctorPage(),
+    unique: true,
+    visible: _onE621,
     group: _drawerCollectionsGroup,
   ),
   NamedRouterDrawerDestination(

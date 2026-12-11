@@ -255,9 +255,9 @@ class PromptFab extends StatelessWidget {
       builder: (context, _) {
         // Lux1547 "Premium paw": red-to-purple gradient FAB.
         return DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: luxAccentGradient,
+            gradient: Theme.of(context).accentGradient,
           ),
           child: FloatingActionButton(
             backgroundColor: Colors.transparent,

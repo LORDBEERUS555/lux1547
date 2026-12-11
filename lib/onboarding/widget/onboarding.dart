@@ -55,7 +55,7 @@ class _OnboardingPagerState extends State<_OnboardingPager> {
       child: LimitedWidthLayout(
         child: DecoratedBox(
           // Lux1547 "Premium paw": deep-purple gradient welcome flow.
-          decoration: const BoxDecoration(gradient: luxBarGradient),
+          decoration: BoxDecoration(gradient: Theme.of(context).barGradient),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(
@@ -111,7 +111,7 @@ class _OnboardingPagerState extends State<_OnboardingPager> {
                             // Lux1547 "Premium paw": gradient primary button.
                             DecoratedBox(
                               decoration: BoxDecoration(
-                                gradient: luxAccentGradient,
+                                gradient: Theme.of(context).accentGradient,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: ElevatedButton(

@@ -1,4 +1,5 @@
 import 'package:e1547/client/client.dart';
+import 'package:e1547/lux/widget/upload_helper.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
@@ -138,6 +139,7 @@ class _PostEditPageState extends State<PostEditPage> {
           enabled: !_isLoading,
         ),
         TagsEditDisplay(controller: _tagsController, enabled: !_isLoading),
+        UploadTagSuggestions(controller: _tagsController),
         RatingEditDisplay(
           rating: _editData.rating,
           onChanged: _onRatingChanged,

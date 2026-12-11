@@ -3,6 +3,7 @@ import 'package:e1547/app/app.dart';
 import 'package:e1547/app/widget/initialize.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/lux/lux.dart';
 import 'package:e1547/onboarding/onboarding.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
@@ -45,60 +46,95 @@ class App extends StatelessWidget {
                     const SystemUiOverlayStyle(),
                 child: SubValue<GlobalKey<NavigatorState>>(
                   create: () => GlobalKey<NavigatorState>(),
-                  builder: (context, navigatorKey) => MaterialApp(
-                    title: AppInfo.instance.appName,
-                    theme: value.data,
-                    scrollBehavior: AndroidStretchScrollBehaviour(),
-                    localizationsDelegates: const [
-                      GlobalWidgetsLocalizations.delegate,
-                      GlobalMaterialLocalizations.delegate,
-                      GlobalCupertinoLocalizations.delegate,
-                      RelativeTimeLocalizations.delegate,
-                    ],
+                  builder: (context, navigatorKey) => _ThemedApp(
                     navigatorKey: navigatorKey,
-                    navigatorObservers: [
-                      context.watch<AnyRouteObserver>(),
-                      RouteLoggerObserver(),
-                    ],
-                    routes: context.watch<RouterDrawerController>().routes,
-                    builder: (context, child) => ThemedSkeletons(
-                      child: WindowFrame(
-                        child: WindowShortcuts(
-                          navigatorKey: navigatorKey,
-                          child: SecureDisplay(
-                            child: DisguiseGate(
-                              child: LockScreen(
-                                child: LoadingShell(
-                                  child: IdentityClientProvider(
-                                    child: NotificationHandler(
-                                      child: MultiProvider(
-                                        providers: [
-                                          TraitsClientProvider(),
-                                          ClientProvider(),
-                                          FileCacheProvider(),
-                                          TasksControllerProvider(),
-                                        ],
-                                        child: LoadingCore(
-                                          child: OnboardingGate(
-                                            child: AccountConnector(
-                                              navigatorKey: navigatorKey,
-                                              child: FollowConnector(
-                                                child: AppLinkHandler(
-                                                  navigatorKey: navigatorKey,
-                                                  child: NotificationOpener(
-                                                    navigatorKey: navigatorKey,
-                                                    child:
-                                                        FollowNotificationConnector(
-                                                          child:
-                                                              AppBubbleOverlay(
-                                                                navigatorKey:
-                                                                    navigatorKey,
-                                                                child: child!,
-                                                              ),
-                                                        ),
+                    stockTheme: value.data,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lux1547 v4: applies the active theme-studio theme (if any) over
+/// the stock theme, rebuilding whenever the studio saves a change.
+class _ThemedApp extends StatelessWidget {
+  const _ThemedApp({required this.navigatorKey, required this.stockTheme});
+
+  final GlobalKey<NavigatorState> navigatorKey;
+  final ThemeData stockTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<Settings>();
+    return ValueListenableBuilder<String>(
+      valueListenable: settings.activeCustomTheme,
+      builder: (context, activeName, child) => ValueListenableBuilder<String>(
+        valueListenable: settings.customThemes,
+        builder: (context, rawThemes, child) {
+          final custom = customThemeNamed(
+            decodeCustomThemes(rawThemes),
+            activeName,
+          );
+          return MaterialApp(
+            title: AppInfo.instance.appName,
+            theme: custom?.apply(stockTheme) ?? stockTheme,
+            scrollBehavior: AndroidStretchScrollBehaviour(),
+            localizationsDelegates: const [
+              GlobalWidgetsLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+              RelativeTimeLocalizations.delegate,
+            ],
+            navigatorKey: navigatorKey,
+            navigatorObservers: [
+              context.watch<AnyRouteObserver>(),
+              RouteLoggerObserver(),
+            ],
+            routes: context.watch<RouterDrawerController>().routes,
+            builder: (context, child) => ThemedSkeletons(
+              child: WindowFrame(
+                child: WindowShortcuts(
+                  navigatorKey: navigatorKey,
+                  child: SecureDisplay(
+                    child: DisguiseGate(
+                      child: LockScreen(
+                        child: LoadingShell(
+                          child: IdentityClientProvider(
+                            child: NotificationHandler(
+                              child: MultiProvider(
+                                providers: [
+                                  TraitsClientProvider(),
+                                  ClientProvider(),
+                                  FileCacheProvider(),
+                                  TasksControllerProvider(),
+                                  // Lux1547 v4: the toy link service.
+                                  ChangeNotifierProvider<ToyService>(
+                                    create: (context) => ToyService(),
+                                  ),
+                                ],
+                                child: LoadingCore(
+                                  child: OnboardingGate(
+                                    child: AccountConnector(
+                                      navigatorKey: navigatorKey,
+                                      child: FollowConnector(
+                                        child: AppLinkHandler(
+                                          navigatorKey: navigatorKey,
+                                          child: NotificationOpener(
+                                            navigatorKey: navigatorKey,
+                                            child: LuxConnector(
+                                              child:
+                                                  FollowNotificationConnector(
+                                                    child: AppBubbleOverlay(
+                                                      navigatorKey:
+                                                          navigatorKey,
+                                                      child: child!,
+                                                    ),
                                                   ),
-                                                ),
-                                              ),
                                             ),
                                           ),
                                         ),
@@ -116,8 +152,8 @@ class App extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

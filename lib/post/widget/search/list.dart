@@ -1,3 +1,5 @@
+import 'package:e1547/lux/data/colour.dart';
+import 'package:e1547/lux/widget/colour_scope.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
@@ -42,21 +44,49 @@ class SliverPostList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PostPageQueryBuilder(
-    builder: (context, state, query) => switch (displayType ??
-        context.watch<PostDisplayController?>()?.value ??
-        PostDisplayType.grid) {
-      PostDisplayType.grid => PostGridSliver(
-        state: state.paging,
-        fetchNextPage: query.getNextPage,
-      ),
-      PostDisplayType.comic => PostComicSliver(
-        state: state.paging,
-        fetchNextPage: query.getNextPage,
-      ),
-      PostDisplayType.timeline => PostTimelineSliver(
-        state: state.paging,
-        fetchNextPage: query.getNextPage,
-      ),
+    builder: (context, state, query) {
+      // Lux1547 v4: with the colour filter on, loaded pages are
+      // re-sorted so the posts closest to the picked colour come
+      // first. Sorting is per loaded page and never hides a post.
+      final scope = ColourSortScope.maybeOf(context);
+      Widget sliver(PagingState<int, Post> paging) => switch (displayType ??
+          context.watch<PostDisplayController?>()?.value ??
+          PostDisplayType.grid) {
+        PostDisplayType.grid => PostGridSliver(
+          state: paging,
+          fetchNextPage: query.getNextPage,
+        ),
+        PostDisplayType.comic => PostComicSliver(
+          state: paging,
+          fetchNextPage: query.getNextPage,
+        ),
+        PostDisplayType.timeline => PostTimelineSliver(
+          state: paging,
+          fetchNextPage: query.getNextPage,
+        ),
+      };
+      if (scope == null) return sliver(state.paging);
+      return ListenableBuilder(
+        listenable: scope.service,
+        builder: (context, child) {
+          final paging = state.paging;
+          final pages = paging.pages;
+          if (pages == null) return sliver(paging);
+          scope.service.ensure(pages.expand((page) => page));
+          return sliver(
+            paging.copyWith(
+              pages: [
+                for (final page in pages)
+                  sortByColour(
+                    page,
+                    (post) => scope.service.colourOf(post.id),
+                    scope.target,
+                  ),
+              ],
+            ),
+          );
+        },
+      );
     },
   );
 }

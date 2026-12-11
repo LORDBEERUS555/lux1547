@@ -1,3 +1,4 @@
+import 'package:e1547/lux/widget/toy_panel.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/task/task.dart';
@@ -41,66 +42,69 @@ class PostFullscreenFrame extends StatelessWidget {
                 VideoPlayer? player = post.getVideo(context);
                 return VideoQualityGuard(
                   post: post,
-                  child: AdaptiveScaffold(
-                    backgroundColor: Colors.transparent,
-                    extendBodyBehindAppBar: true,
-                    extendBody: true,
-                    appBar: ScaffoldFrameAppBar(
-                      child: PostFullscreenAppBar(post: post),
-                    ),
-                    drawer: drawer,
-                    endDrawer: endDrawer,
-                    bottomNavigationBar: player != null
-                        ? DismissFade(
-                            child: VideoBar(player: player, post: post),
-                          )
-                        : null,
-                    body: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: () {
-                        ScaffoldFrameController controller = ScaffoldFrame.of(
-                          context,
-                        );
-                        controller.toggleFrame();
-                        if ((player?.state.playing ?? false) &&
-                            controller.visible) {
-                          controller.hideFrame(
-                            duration: const Duration(seconds: 2),
+                  child: ToyDriveConnector(
+                    post: post,
+                    child: AdaptiveScaffold(
+                      backgroundColor: Colors.transparent,
+                      extendBodyBehindAppBar: true,
+                      extendBody: true,
+                      appBar: ScaffoldFrameAppBar(
+                        child: PostFullscreenAppBar(post: post),
+                      ),
+                      drawer: drawer,
+                      endDrawer: endDrawer,
+                      bottomNavigationBar: player != null
+                          ? DismissFade(
+                              child: VideoBar(player: player, post: post),
+                            )
+                          : null,
+                      body: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTap: () {
+                          ScaffoldFrameController controller = ScaffoldFrame.of(
+                            context,
                           );
-                        }
-                      },
-                      child: Stack(
-                        fit: StackFit.passthrough,
-                        alignment: Alignment.center,
-                        children: [
-                          Positioned.fill(
-                            child: DismissFade(
-                              child: ColoredBox(
-                                color: Theme.of(
-                                  context,
-                                ).scaffoldBackgroundColor,
+                          controller.toggleFrame();
+                          if ((player?.state.playing ?? false) &&
+                              controller.visible) {
+                            controller.hideFrame(
+                              duration: const Duration(seconds: 2),
+                            );
+                          }
+                        },
+                        child: Stack(
+                          fit: StackFit.passthrough,
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: DismissFade(
+                                child: ColoredBox(
+                                  color: Theme.of(
+                                    context,
+                                  ).scaffoldBackgroundColor,
+                                ),
                               ),
                             ),
-                          ),
-                          if (player != null)
-                            DragToDismiss(
-                              child: Stack(
-                                fit: StackFit.passthrough,
-                                alignment: Alignment.center,
-                                children: [
-                                  child,
-                                  DismissFade(
-                                    child: VideoButton(
-                                      player: player,
-                                      post: post,
+                            if (player != null)
+                              DragToDismiss(
+                                child: Stack(
+                                  fit: StackFit.passthrough,
+                                  alignment: Alignment.center,
+                                  children: [
+                                    child,
+                                    DismissFade(
+                                      child: VideoButton(
+                                        player: player,
+                                        post: post,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            child,
-                        ],
+                                  ],
+                                ),
+                              )
+                            else
+                              child,
+                          ],
+                        ),
                       ),
                     ),
                   ),

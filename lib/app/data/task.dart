@@ -5,6 +5,7 @@ import 'package:e1547/app/app.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/settings/settings.dart';
 import 'package:workmanager/workmanager.dart';
 
 export 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -35,7 +36,13 @@ CancelToken createBackgroundCancelToken(String task) {
 
 Future<void> registerFollowBackgroundTask(FollowRepository follows) async {
   if (!PlatformCapabilities.hasBackgroundWorker) return;
-  if ((await follows.all(types: [FollowType.notify])).isEmpty) {
+  // Lux1547 v4: the task also runs for the Favourites Live and
+  // own-posts notification sources, even with no notify follows.
+  final settings = await Settings.getInstance();
+  final luxSourcesOn =
+      settings.notifyFavLive.value || settings.notifyOwnPosts.value;
+  if ((await follows.all(types: [FollowType.notify])).isEmpty &&
+      !luxSourcesOn) {
     _logger.debug('Unregistered {task}', {'task': followsBackgroundTaskKey});
     return Workmanager().cancelByUniqueName(followsBackgroundTaskKey);
   }
