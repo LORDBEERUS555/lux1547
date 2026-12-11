@@ -243,6 +243,11 @@ class TasksController extends ChangeNotifier {
       final TaskStatus? current = await repository.readStatus(task.id);
       if (current == TaskStatus.running) {
         await repository.markCompleted(task.id);
+        if (task.action == TaskAction.download) {
+          // Lux1547 v3: keep a permanent record for the
+          // "already saved" warning; task rows are swept after a week.
+          await repository.recordDownload(task.postId, identity);
+        }
       }
     } on Object catch (e, s) {
       _logger.warn(

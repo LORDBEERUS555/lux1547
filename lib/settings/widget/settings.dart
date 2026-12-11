@@ -341,6 +341,21 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.videoQualityWarning,
+                    builder: (context, value, child) => SwitchListTile(
+                      title: const Text('High-quality video warning'),
+                      subtitle: Text(
+                        value
+                            ? 'warn before playing heavy videos'
+                            : 'never warn',
+                      ),
+                      secondary: const Icon(Icons.warning_amber),
+                      value: value,
+                      onChanged: (value) =>
+                          settings.videoQualityWarning.value = value,
+                    ),
+                  ),
                 ],
               ),
               const SectionHeader(

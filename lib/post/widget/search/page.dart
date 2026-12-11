@@ -18,9 +18,16 @@ class PostsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
+    // Lux1547 v3: the comic filter applies to regular post feeds.
+    // A pool search is itself a comic, so it starts with the filter
+    // disengaged; the drawer still offers the control whenever a
+    // filter is active, so it can always be turned back off.
+    final comicFilter = params?.poolId == null
+        ? context.watch<Settings>().comicFilter
+        : null;
     return RouterDrawerEntry<PostsPage>(
       child: FilterControllerProvider(
-        create: (_) => PostFilter(client),
+        create: (_) => PostFilter(client, comicFilter: comicFilter),
         keys: (_) => [client],
         child: ChangeNotifierProvider(
           create: (_) => PostParamsController(initial: params),
@@ -55,6 +62,14 @@ class PostsPage extends StatelessWidget {
                               const PoolReaderSwitch(),
                               const PoolOrderSwitch(),
                             ],
+                            if (context
+                                        .watch<PostParamsController>()
+                                        .value
+                                        .poolId ==
+                                    null ||
+                                context.watch<Settings>().comicFilter.value !=
+                                    ComicFilter.all)
+                              const DrawerComicFilter(),
                             const DrawerDenySwitch(),
                             DrawerTagCounter(
                               posts: state.data?.pages

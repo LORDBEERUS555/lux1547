@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [21.2.4+112] - 2026-12-11
+### Added
+- Already saved: downloads are remembered permanently, the post page shows when a post was saved, and downloading a post you already have asks first (bulk downloads can skip the saved ones)
+- Comic filter: post feeds can show everything, hide comics, or show comics only (a comic is a post in a pool or tagged `comic`); the choice is in the feed's side drawer and is remembered
+- Video quality switch in the player: pick the original or a lighter rendition of a video, keeping your place
+- Automatic stutter rescue: when a video keeps stalling, playback steps down to a lighter rendition by itself and tells you it did
+- High-quality video warning: a one-time heads-up before playing a very heavy video (1440p+, or 1080p with a big file), with the choice to play a lighter rendition instead; can be turned off in Settings
+
 ## [21.2.3+111] - 2026-12-11
 ### Added
 - Lux1547 "Premium paw" redesign: soft rounded cards, purple gradients, pill buttons

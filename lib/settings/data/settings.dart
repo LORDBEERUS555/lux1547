@@ -4,6 +4,20 @@ import 'package:e1547/shared/shared.dart';
 import 'package:flutter/foundation.dart';
 import 'package:notified_preferences/notified_preferences.dart';
 
+/// Lux1547 v3: how post feeds treat comic posts. A post counts as a
+/// comic when it belongs to a pool or carries the `comic` tag.
+enum ComicFilter {
+  all,
+  noComics,
+  comicsOnly;
+
+  String get title => switch (this) {
+    ComicFilter.all => 'Everything',
+    ComicFilter.noComics => 'No comics',
+    ComicFilter.comicsOnly => 'Comics only',
+  };
+}
+
 class Settings extends NotifiedSettings {
   Settings(super.preferences);
 
@@ -48,6 +62,13 @@ class Settings extends NotifiedSettings {
     key: 'tileSize',
     initialValue: 200,
   );
+  // Lux1547 v3: comic filter for post feeds. Persisted like the other
+  // view settings; applied as a view layer by the post filter.
+  late final ValueNotifier<ComicFilter> comicFilter = createEnumSetting(
+    key: 'comicFilter',
+    initialValue: ComicFilter.all,
+    values: ComicFilter.values,
+  );
   late final ValueNotifier<GridQuilt> quilt = createEnumSetting(
     key: 'quilt',
     initialValue: GridQuilt.square,
@@ -82,6 +103,12 @@ class Settings extends NotifiedSettings {
     key: 'videoResolution',
     initialValue: VideoResolution.source,
     values: VideoResolution.values,
+  );
+  // Lux1547 v3: one-time-per-video warning before playing a very
+  // heavy rendition, offering a lower quality instead.
+  late final ValueNotifier<bool> videoQualityWarning = createSetting<bool>(
+    key: 'videoQualityWarning',
+    initialValue: true,
   );
 
   late final ValueNotifier<bool> secureDisplay = createSetting<bool>(

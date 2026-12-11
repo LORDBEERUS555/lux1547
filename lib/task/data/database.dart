@@ -22,6 +22,25 @@ class TasksTable extends Table {
       .nullable()();
 }
 
+/// Lux1547 v3: permanent record of downloaded posts, per identity.
+/// Completed download tasks are swept after a week, so this table is
+/// the durable source for the "already saved" warning. The primary key
+/// is (identity, postId); re-downloading a post refreshes the date.
+@DataClassName('DownloadedPost')
+class DownloadsTable extends Table {
+  IntColumn get identity => integer().references(
+    IdentitiesTable,
+    #id,
+    onDelete: KeyAction.cascade,
+    onUpdate: KeyAction.cascade,
+  )();
+  IntColumn get postId => integer()();
+  DateTimeColumn get downloadedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {identity, postId};
+}
+
 @DataClassName('TaskIdentity')
 class TasksIdentitiesTable extends Table {
   IntColumn get identity => integer().references(
@@ -41,10 +60,58 @@ class TasksIdentitiesTable extends Table {
   Set<Column> get primaryKey => {identity, task};
 }
 
-@DriftAccessor(tables: [TasksTable, TasksIdentitiesTable, IdentitiesTable])
+@DriftAccessor(
+  tables: [TasksTable, TasksIdentitiesTable, IdentitiesTable, DownloadsTable],
+)
 class TaskRepository extends DatabaseAccessor<GeneratedDatabase>
     with $TaskRepositoryMixin {
   TaskRepository({required GeneratedDatabase database}) : super(database);
+
+  /// Records [postId] as downloaded for [identity], refreshing the
+  /// date when the post was already recorded.
+  Future<void> recordDownload(int postId, int identity) =>
+      into(downloadsTable).insert(
+        DownloadedPostCompanion(
+          identity: Value(identity),
+          postId: Value(postId),
+          downloadedAt: Value(DateTime.now()),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+
+  /// When [postId] was downloaded for [identity], or null.
+  Future<DateTime?> downloadedAt(int postId, {required int identity}) async {
+    final row =
+        await (select(downloadsTable)
+              ..where((tbl) => tbl.identity.equals(identity))
+              ..where((tbl) => tbl.postId.equals(postId)))
+            .getSingleOrNull();
+    return row?.downloadedAt;
+  }
+
+  /// Download dates for the given posts, keyed by post id. Posts that
+  /// were never downloaded are absent from the result.
+  Future<Map<int, DateTime>> downloadedAtFor(
+    Iterable<int> postIds, {
+    required int identity,
+  }) async {
+    final ids = postIds.toSet();
+    if (ids.isEmpty) return const {};
+    final rows =
+        await (select(downloadsTable)
+              ..where((tbl) => tbl.identity.equals(identity))
+              ..where((tbl) => tbl.postId.isIn(ids)))
+            .get();
+    return {for (final row in rows) row.postId: row.downloadedAt};
+  }
+
+  /// Watches when [postId] was downloaded for [identity].
+  Stream<DateTime?> watchDownloadedAt(int postId, {required int identity}) =>
+      (select(downloadsTable)
+            ..where((tbl) => tbl.identity.equals(identity))
+            ..where((tbl) => tbl.postId.equals(postId)))
+          .watchSingleOrNull()
+          .map((row) => row?.downloadedAt);
 
   StreamFuture<Task> get(int id) => (select(
     tasksTable,

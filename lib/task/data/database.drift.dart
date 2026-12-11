@@ -840,6 +840,328 @@ typedef $$TasksIdentitiesTableTableProcessedTableManager =
       i2.TaskIdentity,
       i0.PrefetchHooks Function({bool identity, bool task})
     >;
+typedef $$DownloadsTableTableCreateCompanionBuilder =
+    i2.DownloadedPostCompanion Function({
+      required int identity,
+      required int postId,
+      required DateTime downloadedAt,
+      i0.Value<int> rowid,
+    });
+typedef $$DownloadsTableTableUpdateCompanionBuilder =
+    i2.DownloadedPostCompanion Function({
+      i0.Value<int> identity,
+      i0.Value<int> postId,
+      i0.Value<DateTime> downloadedAt,
+      i0.Value<int> rowid,
+    });
+
+final class $$DownloadsTableTableReferences
+    extends
+        i0.BaseReferences<
+          i0.GeneratedDatabase,
+          i2.$DownloadsTableTable,
+          i2.DownloadedPost
+        > {
+  $$DownloadsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static i4.$IdentitiesTableTable _identityTable(i0.GeneratedDatabase db) =>
+      i3.ReadDatabaseContainer(db)
+          .resultSet<i4.$IdentitiesTableTable>('identities_table')
+          .createAlias(
+            i0.$_aliasNameGenerator(
+              i3.ReadDatabaseContainer(
+                db,
+              ).resultSet<i2.$DownloadsTableTable>('downloads_table').identity,
+              i3.ReadDatabaseContainer(
+                db,
+              ).resultSet<i4.$IdentitiesTableTable>('identities_table').id,
+            ),
+          );
+
+  i4.$$IdentitiesTableTableProcessedTableManager get identity {
+    final $_column = $_itemColumn<int>('identity')!;
+
+    final manager = i4
+        .$$IdentitiesTableTableTableManager(
+          $_db,
+          i3.ReadDatabaseContainer(
+            $_db,
+          ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+        )
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_identityTable($_db));
+    if (item == null) return manager;
+    return i0.ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DownloadsTableTableFilterComposer
+    extends i0.Composer<i0.GeneratedDatabase, i2.$DownloadsTableTable> {
+  $$DownloadsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.ColumnFilters<int> get postId => $composableBuilder(
+    column: $table.postId,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i4.$$IdentitiesTableTableFilterComposer get identity {
+    final i4.$$IdentitiesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.identity,
+      referencedTable: i3.ReadDatabaseContainer(
+        $db,
+      ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => i4.$$IdentitiesTableTableFilterComposer(
+            $db: $db,
+            $table: i3.ReadDatabaseContainer(
+              $db,
+            ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadsTableTableOrderingComposer
+    extends i0.Composer<i0.GeneratedDatabase, i2.$DownloadsTableTable> {
+  $$DownloadsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.ColumnOrderings<int> get postId => $composableBuilder(
+    column: $table.postId,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i0.ColumnOrderings<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i4.$$IdentitiesTableTableOrderingComposer get identity {
+    final i4.$$IdentitiesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.identity,
+      referencedTable: i3.ReadDatabaseContainer(
+        $db,
+      ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => i4.$$IdentitiesTableTableOrderingComposer(
+            $db: $db,
+            $table: i3.ReadDatabaseContainer(
+              $db,
+            ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DownloadsTableTableAnnotationComposer
+    extends i0.Composer<i0.GeneratedDatabase, i2.$DownloadsTableTable> {
+  $$DownloadsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.GeneratedColumn<int> get postId =>
+      $composableBuilder(column: $table.postId, builder: (column) => column);
+
+  i0.GeneratedColumn<DateTime> get downloadedAt => $composableBuilder(
+    column: $table.downloadedAt,
+    builder: (column) => column,
+  );
+
+  i4.$$IdentitiesTableTableAnnotationComposer get identity {
+    final i4.$$IdentitiesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.identity,
+          referencedTable: i3.ReadDatabaseContainer(
+            $db,
+          ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => i4.$$IdentitiesTableTableAnnotationComposer(
+                $db: $db,
+                $table: i3.ReadDatabaseContainer(
+                  $db,
+                ).resultSet<i4.$IdentitiesTableTable>('identities_table'),
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$DownloadsTableTableTableManager
+    extends
+        i0.RootTableManager<
+          i0.GeneratedDatabase,
+          i2.$DownloadsTableTable,
+          i2.DownloadedPost,
+          i2.$$DownloadsTableTableFilterComposer,
+          i2.$$DownloadsTableTableOrderingComposer,
+          i2.$$DownloadsTableTableAnnotationComposer,
+          $$DownloadsTableTableCreateCompanionBuilder,
+          $$DownloadsTableTableUpdateCompanionBuilder,
+          (i2.DownloadedPost, i2.$$DownloadsTableTableReferences),
+          i2.DownloadedPost,
+          i0.PrefetchHooks Function({bool identity})
+        > {
+  $$DownloadsTableTableTableManager(
+    i0.GeneratedDatabase db,
+    i2.$DownloadsTableTable table,
+  ) : super(
+        i0.TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              i2.$$DownloadsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              i2.$$DownloadsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => i2
+              .$$DownloadsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                i0.Value<int> identity = const i0.Value.absent(),
+                i0.Value<int> postId = const i0.Value.absent(),
+                i0.Value<DateTime> downloadedAt = const i0.Value.absent(),
+                i0.Value<int> rowid = const i0.Value.absent(),
+              }) => i2.DownloadedPostCompanion(
+                identity: identity,
+                postId: postId,
+                downloadedAt: downloadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int identity,
+                required int postId,
+                required DateTime downloadedAt,
+                i0.Value<int> rowid = const i0.Value.absent(),
+              }) => i2.DownloadedPostCompanion.insert(
+                identity: identity,
+                postId: postId,
+                downloadedAt: downloadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  i2.$$DownloadsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({identity = false}) {
+            return i0.PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends i0.TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (identity) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.identity,
+                                referencedTable: i2
+                                    .$$DownloadsTableTableReferences
+                                    ._identityTable(db),
+                                referencedColumn: i2
+                                    .$$DownloadsTableTableReferences
+                                    ._identityTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DownloadsTableTableProcessedTableManager =
+    i0.ProcessedTableManager<
+      i0.GeneratedDatabase,
+      i2.$DownloadsTableTable,
+      i2.DownloadedPost,
+      i2.$$DownloadsTableTableFilterComposer,
+      i2.$$DownloadsTableTableOrderingComposer,
+      i2.$$DownloadsTableTableAnnotationComposer,
+      $$DownloadsTableTableCreateCompanionBuilder,
+      $$DownloadsTableTableUpdateCompanionBuilder,
+      (i2.DownloadedPost, i2.$$DownloadsTableTableReferences),
+      i2.DownloadedPost,
+      i0.PrefetchHooks Function({bool identity})
+    >;
 mixin $TaskRepositoryMixin on i0.DatabaseAccessor<i1.GeneratedDatabase> {
   i2.$TasksTableTable get tasksTable => i3.ReadDatabaseContainer(
     attachedDatabase,
@@ -851,6 +1173,9 @@ mixin $TaskRepositoryMixin on i0.DatabaseAccessor<i1.GeneratedDatabase> {
       i3.ReadDatabaseContainer(
         attachedDatabase,
       ).resultSet<i2.$TasksIdentitiesTableTable>('tasks_identities_table');
+  i2.$DownloadsTableTable get downloadsTable => i3.ReadDatabaseContainer(
+    attachedDatabase,
+  ).resultSet<i2.$DownloadsTableTable>('downloads_table');
   TaskRepositoryManager get managers => TaskRepositoryManager(this);
 }
 
@@ -868,6 +1193,11 @@ class TaskRepositoryManager {
       i2.$$TasksIdentitiesTableTableTableManager(
         _db.attachedDatabase,
         _db.tasksIdentitiesTable,
+      );
+  i2.$$DownloadsTableTableTableManager get downloadsTable =>
+      i2.$$DownloadsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.downloadsTable,
       );
 }
 
@@ -1458,6 +1788,284 @@ class TaskIdentityCompanion extends i0.UpdateCompanion<i2.TaskIdentity> {
     return (StringBuffer('TaskIdentityCompanion(')
           ..write('identity: $identity, ')
           ..write('task: $task, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DownloadsTableTable extends i6.DownloadsTable
+    with i0.TableInfo<$DownloadsTableTable, i2.DownloadedPost> {
+  @override
+  final i0.GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadsTableTable(this.attachedDatabase, [this._alias]);
+  static const i0.VerificationMeta _identityMeta = const i0.VerificationMeta(
+    'identity',
+  );
+  @override
+  late final i0.GeneratedColumn<int> identity = i0.GeneratedColumn<int>(
+    'identity',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: i0.GeneratedColumn.constraintIsAlways(
+      'REFERENCES identities_table (id) ON UPDATE CASCADE ON DELETE CASCADE',
+    ),
+  );
+  static const i0.VerificationMeta _postIdMeta = const i0.VerificationMeta(
+    'postId',
+  );
+  @override
+  late final i0.GeneratedColumn<int> postId = i0.GeneratedColumn<int>(
+    'post_id',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const i0.VerificationMeta _downloadedAtMeta =
+      const i0.VerificationMeta('downloadedAt');
+  @override
+  late final i0.GeneratedColumn<DateTime> downloadedAt =
+      i0.GeneratedColumn<DateTime>(
+        'downloaded_at',
+        aliasedName,
+        false,
+        type: i0.DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<i0.GeneratedColumn> get $columns => [identity, postId, downloadedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'downloads_table';
+  @override
+  i0.VerificationContext validateIntegrity(
+    i0.Insertable<i2.DownloadedPost> instance, {
+    bool isInserting = false,
+  }) {
+    final context = i0.VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('identity')) {
+      context.handle(
+        _identityMeta,
+        identity.isAcceptableOrUnknown(data['identity']!, _identityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_identityMeta);
+    }
+    if (data.containsKey('post_id')) {
+      context.handle(
+        _postIdMeta,
+        postId.isAcceptableOrUnknown(data['post_id']!, _postIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_postIdMeta);
+    }
+    if (data.containsKey('downloaded_at')) {
+      context.handle(
+        _downloadedAtMeta,
+        downloadedAt.isAcceptableOrUnknown(
+          data['downloaded_at']!,
+          _downloadedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_downloadedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<i0.GeneratedColumn> get $primaryKey => {identity, postId};
+  @override
+  i2.DownloadedPost map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return i2.DownloadedPost(
+      identity: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}identity'],
+      )!,
+      postId: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}post_id'],
+      )!,
+      downloadedAt: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.dateTime,
+        data['${effectivePrefix}downloaded_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DownloadsTableTable createAlias(String alias) {
+    return $DownloadsTableTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadedPost extends i0.DataClass
+    implements i0.Insertable<i2.DownloadedPost> {
+  final int identity;
+  final int postId;
+  final DateTime downloadedAt;
+  const DownloadedPost({
+    required this.identity,
+    required this.postId,
+    required this.downloadedAt,
+  });
+  @override
+  Map<String, i0.Expression> toColumns(bool nullToAbsent) {
+    final map = <String, i0.Expression>{};
+    map['identity'] = i0.Variable<int>(identity);
+    map['post_id'] = i0.Variable<int>(postId);
+    map['downloaded_at'] = i0.Variable<DateTime>(downloadedAt);
+    return map;
+  }
+
+  i2.DownloadedPostCompanion toCompanion(bool nullToAbsent) {
+    return i2.DownloadedPostCompanion(
+      identity: i0.Value(identity),
+      postId: i0.Value(postId),
+      downloadedAt: i0.Value(downloadedAt),
+    );
+  }
+
+  factory DownloadedPost.fromJson(
+    Map<String, dynamic> json, {
+    i0.ValueSerializer? serializer,
+  }) {
+    serializer ??= i0.driftRuntimeOptions.defaultSerializer;
+    return DownloadedPost(
+      identity: serializer.fromJson<int>(json['identity']),
+      postId: serializer.fromJson<int>(json['postId']),
+      downloadedAt: serializer.fromJson<DateTime>(json['downloadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({i0.ValueSerializer? serializer}) {
+    serializer ??= i0.driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'identity': serializer.toJson<int>(identity),
+      'postId': serializer.toJson<int>(postId),
+      'downloadedAt': serializer.toJson<DateTime>(downloadedAt),
+    };
+  }
+
+  i2.DownloadedPost copyWith({
+    int? identity,
+    int? postId,
+    DateTime? downloadedAt,
+  }) => i2.DownloadedPost(
+    identity: identity ?? this.identity,
+    postId: postId ?? this.postId,
+    downloadedAt: downloadedAt ?? this.downloadedAt,
+  );
+  DownloadedPost copyWithCompanion(i2.DownloadedPostCompanion data) {
+    return DownloadedPost(
+      identity: data.identity.present ? data.identity.value : this.identity,
+      postId: data.postId.present ? data.postId.value : this.postId,
+      downloadedAt: data.downloadedAt.present
+          ? data.downloadedAt.value
+          : this.downloadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedPost(')
+          ..write('identity: $identity, ')
+          ..write('postId: $postId, ')
+          ..write('downloadedAt: $downloadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(identity, postId, downloadedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is i2.DownloadedPost &&
+          other.identity == this.identity &&
+          other.postId == this.postId &&
+          other.downloadedAt == this.downloadedAt);
+}
+
+class DownloadedPostCompanion extends i0.UpdateCompanion<i2.DownloadedPost> {
+  final i0.Value<int> identity;
+  final i0.Value<int> postId;
+  final i0.Value<DateTime> downloadedAt;
+  final i0.Value<int> rowid;
+  const DownloadedPostCompanion({
+    this.identity = const i0.Value.absent(),
+    this.postId = const i0.Value.absent(),
+    this.downloadedAt = const i0.Value.absent(),
+    this.rowid = const i0.Value.absent(),
+  });
+  DownloadedPostCompanion.insert({
+    required int identity,
+    required int postId,
+    required DateTime downloadedAt,
+    this.rowid = const i0.Value.absent(),
+  }) : identity = i0.Value(identity),
+       postId = i0.Value(postId),
+       downloadedAt = i0.Value(downloadedAt);
+  static i0.Insertable<i2.DownloadedPost> custom({
+    i0.Expression<int>? identity,
+    i0.Expression<int>? postId,
+    i0.Expression<DateTime>? downloadedAt,
+    i0.Expression<int>? rowid,
+  }) {
+    return i0.RawValuesInsertable({
+      if (identity != null) 'identity': identity,
+      if (postId != null) 'post_id': postId,
+      if (downloadedAt != null) 'downloaded_at': downloadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  i2.DownloadedPostCompanion copyWith({
+    i0.Value<int>? identity,
+    i0.Value<int>? postId,
+    i0.Value<DateTime>? downloadedAt,
+    i0.Value<int>? rowid,
+  }) {
+    return i2.DownloadedPostCompanion(
+      identity: identity ?? this.identity,
+      postId: postId ?? this.postId,
+      downloadedAt: downloadedAt ?? this.downloadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, i0.Expression> toColumns(bool nullToAbsent) {
+    final map = <String, i0.Expression>{};
+    if (identity.present) {
+      map['identity'] = i0.Variable<int>(identity.value);
+    }
+    if (postId.present) {
+      map['post_id'] = i0.Variable<int>(postId.value);
+    }
+    if (downloadedAt.present) {
+      map['downloaded_at'] = i0.Variable<DateTime>(downloadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = i0.Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedPostCompanion(')
+          ..write('identity: $identity, ')
+          ..write('postId: $postId, ')
+          ..write('downloadedAt: $downloadedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

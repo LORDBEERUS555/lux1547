@@ -26,6 +26,9 @@ abstract class $AppDatabase extends i0.GeneratedDatabase {
   late final i5.$TasksTableTable tasksTable = i5.$TasksTableTable(this);
   late final i5.$TasksIdentitiesTableTable tasksIdentitiesTable = i5
       .$TasksIdentitiesTableTable(this);
+  late final i5.$DownloadsTableTable downloadsTable = i5.$DownloadsTableTable(
+    this,
+  );
   late final i6.$QueryStorageTableTable queryStorageTable = i6
       .$QueryStorageTableTable(this);
   late final i7.$FileCacheTableTable fileCacheTable = i7.$FileCacheTableTable(
@@ -44,6 +47,7 @@ abstract class $AppDatabase extends i0.GeneratedDatabase {
     followsIdentitiesTable,
     tasksTable,
     tasksIdentitiesTable,
+    downloadsTable,
     queryStorageTable,
     fileCacheTable,
     i7.fileCacheLookup,
@@ -126,6 +130,20 @@ abstract class $AppDatabase extends i0.GeneratedDatabase {
         i0.TableUpdate('tasks_identities_table', kind: i0.UpdateKind.update),
       ],
     ),
+    i0.WritePropagation(
+      on: i0.TableUpdateQuery.onTableName(
+        'identities_table',
+        limitUpdateKind: i0.UpdateKind.delete,
+      ),
+      result: [i0.TableUpdate('downloads_table', kind: i0.UpdateKind.delete)],
+    ),
+    i0.WritePropagation(
+      on: i0.TableUpdateQuery.onTableName(
+        'identities_table',
+        limitUpdateKind: i0.UpdateKind.update,
+      ),
+      result: [i0.TableUpdate('downloads_table', kind: i0.UpdateKind.update)],
+    ),
   ]);
 }
 
@@ -154,6 +172,8 @@ class $AppDatabaseManager {
       i5.$$TasksTableTableTableManager(_db, _db.tasksTable);
   i5.$$TasksIdentitiesTableTableTableManager get tasksIdentitiesTable =>
       i5.$$TasksIdentitiesTableTableTableManager(_db, _db.tasksIdentitiesTable);
+  i5.$$DownloadsTableTableTableManager get downloadsTable =>
+      i5.$$DownloadsTableTableTableManager(_db, _db.downloadsTable);
   i6.$$QueryStorageTableTableTableManager get queryStorageTable =>
       i6.$$QueryStorageTableTableTableManager(_db, _db.queryStorageTable);
   i7.$$FileCacheTableTableTableManager get fileCacheTable =>

@@ -1,6 +1,7 @@
 import 'package:e1547/client/client.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
+import 'package:e1547/settings/settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -8,12 +9,22 @@ part 'filter.freezed.dart';
 
 class PostFilter extends FilterController<Post>
     implements ValueNotifier<PostFilterValue> {
-  PostFilter(this.client, [PostFilterValue? value])
+  PostFilter(this.client, {PostFilterValue? value, this.comicFilter})
     : _value = value ?? const PostFilterValue() {
     client.traits.addListener(_updateDenyList);
+    comicFilter?.addListener(_updateComicFilter);
   }
 
   final Client client;
+
+  /// Lux1547 v3: the persisted comic filter, when the owning page
+  /// opts into it. Pages that leave this null (pools, profiles,
+  /// Subscriptions, Favourites Live) keep stock behaviour.
+  final ValueListenable<ComicFilter>? comicFilter;
+
+  ComicFilter get comicFilterMode => comicFilter?.value ?? ComicFilter.all;
+
+  void _updateComicFilter() => notifyListeners();
 
   PostFilterValue _value;
 
@@ -32,7 +43,14 @@ class PostFilter extends FilterController<Post>
   Object idOf(Post post) => post.id;
 
   @override
-  bool filter(Post post) => allows(post);
+  bool filter(Post post) {
+    if (!allows(post)) return false;
+    return switch (comicFilterMode) {
+      ComicFilter.all => true,
+      ComicFilter.noComics => !post.isComic,
+      ComicFilter.comicsOnly => post.isComic,
+    };
+  }
 
   bool allows(PostSummary post) => !denies(post);
 
@@ -151,12 +169,13 @@ class PostFilter extends FilterController<Post>
   @override
   void dispose() {
     client.traits.removeListener(_updateDenyList);
+    comicFilter?.removeListener(_updateComicFilter);
     super.dispose();
   }
 }
 
 class FavoritePostFilter extends PostFilter {
-  FavoritePostFilter(super.client, [super.value]);
+  FavoritePostFilter(super.client, {super.value, super.comicFilter});
 
   @override
   bool allows(PostSummary post) {

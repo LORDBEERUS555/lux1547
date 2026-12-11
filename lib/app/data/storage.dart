@@ -22,6 +22,7 @@ import 'storage.drift.dart';
     FollowsIdentitiesTable,
     TasksTable,
     TasksIdentitiesTable,
+    DownloadsTable,
     QueryStorageTable,
     FileCacheTable,
   ],
@@ -30,7 +31,7 @@ class AppDatabase extends $AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,6 +109,19 @@ class AppDatabase extends $AppDatabase {
         // createTable does not create indexes, unlike createAll.
         await m.create(fileCacheLookup);
         await m.create(fileCacheTouched);
+      }
+      if (from < 11) {
+        await m.createTable(downloadsTable);
+        // Seed the permanent download record from completed download
+        // tasks that have not been swept yet, so recent downloads are
+        // already known to the "already saved" warning.
+        await customStatement('''
+              INSERT OR IGNORE INTO downloads_table (identity, post_id, downloaded_at)
+              SELECT link.identity, task.post_id, COALESCE(task.completed_at, task.created_at)
+              FROM tasks_table task
+              JOIN tasks_identities_table link ON link.task = task.id
+              WHERE task.action = 'download' AND task.status = 'completed';
+              ''');
       }
       if (from < 10) {
         final List<FollowIdentity> links = await select(

@@ -110,6 +110,32 @@ class VideoService extends ChangeNotifier {
 
   final VideoPlayer Function() _createPlayer;
 
+  // Lux1547 v3: per-post quality overrides (post id -> variant URL),
+  // set by the in-player quality switch and the automatic step-down.
+  // Session-only: the global "Video resolution" setting stays the
+  // default for every new video.
+  final Map<int, String> _qualityOverrides = {};
+
+  String? qualityOverrideFor(int postId) => _qualityOverrides[postId];
+
+  void setQualityOverride(int postId, String? url) {
+    if (_qualityOverrides[postId] == url) return;
+    if (url == null) {
+      _qualityOverrides.remove(postId);
+    } else {
+      _qualityOverrides[postId] = url;
+    }
+    notifyListeners();
+  }
+
+  // Lux1547 v3: posts the high-quality warning has already fired for
+  // this session, so it stays a one-time heads-up per video.
+  final Set<int> _hqWarned = {};
+
+  bool hasWarnedHq(int postId) => _hqWarned.contains(postId);
+
+  void markWarnedHq(int postId) => _hqWarned.add(postId);
+
   bool _muteVideos;
 
   bool get muteVideos => _muteVideos;

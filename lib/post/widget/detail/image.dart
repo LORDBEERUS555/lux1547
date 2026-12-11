@@ -30,26 +30,31 @@ class PostDetailVideo extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: player != null
-          ? () => player.state.playing ? player.pause() : player.play()
+          ? () => player.state.playing
+                ? player.pause()
+                : requestVideoPlay(context, post, player)
           : null,
-      child: Stack(
-        alignment: Alignment.center,
-        fit: StackFit.passthrough,
-        children: [
-          PostVideoWidget(post: post),
-          if (player != null)
-            Positioned.fill(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                    horizontal: 8,
+      child: VideoQualityGuard(
+        post: post,
+        child: Stack(
+          alignment: Alignment.center,
+          fit: StackFit.passthrough,
+          children: [
+            PostVideoWidget(post: post),
+            if (player != null)
+              Positioned.fill(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 8,
+                    ),
+                    child: VideoButton(player: player, post: post),
                   ),
-                  child: VideoButton(player: player),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -87,7 +92,9 @@ class PostDetailImageActions extends StatelessWidget {
       return InkWell(
         hoverColor: Colors.transparent,
         onTap: player != null
-            ? () => player.state.playing ? player.pause() : player.play()
+            ? () => player.state.playing
+                  ? player.pause()
+                  : requestVideoPlay(context, post, player)
             : onTap,
         child: child,
       );
@@ -100,6 +107,20 @@ class PostDetailImageActions extends StatelessWidget {
           elevation: 0,
           color: Colors.black12,
           child: VideoServiceVolumeControl(),
+        ),
+      );
+    }
+
+    Widget qualityButton() {
+      return CrossFade.builder(
+        showChild:
+            post.type == PostType.video &&
+            post.file != null &&
+            post.videoVariants.length > 1,
+        builder: (context) => Card(
+          elevation: 0,
+          color: Colors.black12,
+          child: VideoQualityButton(post: post),
         ),
       );
     }
@@ -190,6 +211,7 @@ class PostDetailImageActions extends StatelessWidget {
             child: Row(
               children: [
                 muteButton(),
+                qualityButton(),
                 const Spacer(),
                 ?openButton(),
                 ?fullscreenButton(),
