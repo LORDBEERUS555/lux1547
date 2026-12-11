@@ -1,4 +1,3 @@
-import 'package:e1547/app/app.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
@@ -71,10 +70,11 @@ class SavedDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int identity = context.watch<Client>().identity.id;
+    final Client client = context.watch<Client>();
     final TaskRepository repository = TaskRepository(
-      database: context.watch<AppStorage>().sqlite,
+      database: client.storage.sqlite,
     );
+    final int identity = client.identity.id;
     return StreamBuilder<DateTime?>(
       stream: repository.watchDownloadedAt(post.id, identity: identity),
       builder: (context, snapshot) {
