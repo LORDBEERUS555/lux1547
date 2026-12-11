@@ -189,6 +189,8 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
   Widget build(BuildContext context) {
     final pack = _pack;
     return Scaffold(
+      // Lux1547 v4.1: drawer attached, like every stock page.
+      drawer: const RouterDrawer(),
       appBar: AppBar(
         title: const Text('Offline packs'),
         actions: [

@@ -78,7 +78,10 @@ class NotificationHandlerState extends State<NotificationHandler> {
   void open(NavigatorState navigator, NotificationPayload notification) {
     switch (notification.type) {
       case 'follow':
-        navigator.pushNamedAndRemoveUntil('/subscriptions', (_) => false);
+        // Lux1547 v4.1: keep Home underneath Subscriptions so the
+        // back gesture returns there instead of leaving the app.
+        navigator.pushNamedAndRemoveUntil('/', (_) => false);
+        navigator.pushNamed('/subscriptions');
         if (notification.query != null) {
           final String? tags = notification.query!['tags'];
           final poolId = tags != null

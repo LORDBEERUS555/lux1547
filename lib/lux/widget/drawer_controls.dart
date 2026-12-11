@@ -3,6 +3,182 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
+/// Lux1547 v4.1: the mood dial's face — the same line-drawn smiley
+/// the mood row has always shown, except its expression is a
+/// continuous function of the dial position. No emoji and no
+/// snapping between stages: the eyes open, the cheeks warm, the
+/// mouth opens wider and the tongue slides out gradually, until
+/// at the wild end it is panting. Drawn in the app's icon style.
+class MoodFace extends StatelessWidget {
+  const MoodFace({super.key, required this.value, this.size = 34});
+
+  /// Dial position, 0 (soft) to 1 (wild).
+  final double value;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color =
+        IconTheme.of(context).color ??
+        Theme.of(context).iconTheme.color ??
+        Colors.black;
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _MoodFacePainter(
+        value: value.clamp(0, 1).toDouble(),
+        color: color,
+      ),
+    );
+  }
+}
+
+double _moodSmooth(double t, double start, double end) {
+  final double x = ((t - start) / (end - start)).clamp(0, 1).toDouble();
+  return x * x * (3 - 2 * x);
+}
+
+class _MoodFacePainter extends CustomPainter {
+  const _MoodFacePainter({required this.value, required this.color});
+
+  final double value;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double s = size.width;
+    final double t = value;
+    final Paint line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.055
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Heat: cheeks warm up across the upper half of the dial.
+    final double heat = _moodSmooth(t, 0.35, 1);
+    if (heat > 0) {
+      final Paint blush = Paint()
+        ..color = const Color(0xFFE53935).withValues(alpha: heat * 0.45)
+        ..style = PaintingStyle.fill;
+      for (final double cx in [0.27, 0.73]) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(cx * s, 0.60 * s),
+            width: 0.17 * s,
+            height: 0.10 * s,
+          ),
+          blush,
+        );
+      }
+    }
+
+    // Head.
+    canvas.drawCircle(Offset(0.5 * s, 0.5 * s), 0.44 * s, line);
+
+    // Eyes: closed content lines at the soft end, opening
+    // gradually into round eyes as the dial climbs.
+    final double open = _moodSmooth(t, 0.10, 0.55);
+    final Paint eyePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    for (final double cx in [0.36, 0.64]) {
+      final double eyeHeight = (0.015 + 0.095 * open) * s;
+      final double eyeWidth = (0.085 - 0.015 * open) * s;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx * s, 0.42 * s),
+          width: eyeWidth,
+          height: eyeHeight,
+        ),
+        eyePaint,
+      );
+    }
+
+    // Brows: rise in as it heats up.
+    final double brow = _moodSmooth(t, 0.45, 1);
+    if (brow > 0) {
+      final Paint browPaint = Paint()
+        ..color = color.withValues(alpha: brow)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.05
+        ..strokeCap = StrokeCap.round;
+      final double browY = (0.335 - 0.035 * brow) * s;
+      for (final double cx in [0.36, 0.64]) {
+        canvas.drawLine(
+          Offset((cx - 0.055) * s, browY + 0.012 * s),
+          Offset((cx + 0.055) * s, browY - 0.012 * s),
+          browPaint,
+        );
+      }
+    }
+
+    // Mouth: a closed smile that opens progressively. The open
+    // mouth is a filled shape whose bottom drops as it opens.
+    final double mouthWidth = (0.26 + 0.18 * t) * s;
+    final double mouthTop = 0.615 * s;
+    final double openMouth = _moodSmooth(t, 0.30, 0.82);
+    final double mouthBottom = mouthTop + (0.045 + 0.125 * openMouth) * s;
+    final Path mouth = Path()
+      ..moveTo(0.5 * s - mouthWidth / 2, mouthTop)
+      ..quadraticBezierTo(
+        0.5 * s,
+        mouthTop + (mouthBottom - mouthTop) * 2,
+        0.5 * s + mouthWidth / 2,
+        mouthTop,
+      );
+    if (openMouth > 0.05) {
+      mouth.close();
+      canvas.drawPath(
+        mouth,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+    } else {
+      canvas.drawPath(mouth, line);
+    }
+
+    // Tongue: slides out over the last stretch of the dial —
+    // by the wild end the face is panting.
+    final double pant = _moodSmooth(t, 0.60, 1);
+    if (pant > 0) {
+      final double tongueLength = pant * 0.115 * s;
+      final double tongueWidth = 0.15 * s;
+      final Rect tongueRect = Rect.fromLTWH(
+        0.5 * s - tongueWidth / 2,
+        mouthBottom - 0.02 * s,
+        tongueWidth,
+        tongueLength + 0.02 * s,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          tongueRect,
+          bottomLeft: Radius.circular(tongueWidth / 2),
+          bottomRight: Radius.circular(tongueWidth / 2),
+        ),
+        Paint()
+          ..color = const Color(
+            0xFFE56B7E,
+          ).withValues(alpha: 0.35 + 0.65 * pant)
+          ..style = PaintingStyle.fill,
+      );
+      // The tongue's centre crease.
+      canvas.drawLine(
+        Offset(0.5 * s, mouthBottom + 0.015 * s),
+        Offset(0.5 * s, mouthBottom + tongueLength - 0.015 * s),
+        Paint()
+          ..color = const Color(0xFFB03A4B).withValues(alpha: pant * 0.7)
+          ..strokeWidth = s * 0.03
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MoodFacePainter oldDelegate) =>
+      oldDelegate.value != value || oldDelegate.color != color;
+}
+
 /// Lux1547 v4: the mood dial, as it appears in the feed drawers of
 /// Home and search. Sliding it re-filters the feed's rating mix
 /// live; the position is persisted.
@@ -18,7 +194,7 @@ class DrawerMoodDial extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ListTile(
-            leading: const Icon(Icons.mood),
+            leading: MoodFace(value: value),
             title: const Text('Mood'),
             subtitle: Text(MoodDial.labelFor(value)),
           ),

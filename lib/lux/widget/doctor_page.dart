@@ -221,6 +221,8 @@ class _DownloadDoctorPageState extends State<DownloadDoctorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Lux1547 v4.1: drawer attached, like every stock page.
+      drawer: const RouterDrawer(),
       appBar: AppBar(
         title: const Text('Download doctor'),
         actions: [

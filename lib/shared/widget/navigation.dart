@@ -59,6 +59,50 @@ class RouterDrawerController extends ChangeNotifier {
       WidgetsBinding.instance.addPostFrameCallback((_) => notifyListeners());
     }
   }
+
+  void setDrawerSelectionPath(String path) {
+    if (_drawerSelection != path) {
+      _drawerSelection = path;
+      WidgetsBinding.instance.addPostFrameCallback((_) => notifyListeners());
+    }
+  }
+
+  /// Lux1547 v4.1: the app has two roots — '/' for the e621 side
+  /// and '/r34' for the rule34 side. Exactly one of them is visible
+  /// at a time (the drawer destinations gate on the engine), and it
+  /// is the route that stays at the bottom of the stack so the back
+  /// button and the system back gesture always have somewhere to
+  /// land. Returns null when no root is visible.
+  String? homePath(BuildContext context) {
+    for (final destination in destinations) {
+      if (destination is NamedRouterDrawerDestination &&
+          destination.unique &&
+          (destination.path == '/' || destination.path == '/r34') &&
+          (destination.visible?.call(context) ?? true)) {
+        return destination.path;
+      }
+    }
+    return null;
+  }
+
+  /// Lux1547 v4.1: navigates to a top-level (unique) drawer
+  /// destination WITHOUT wiping the whole stack. The engine home
+  /// route is placed underneath the destination, so Android's back
+  /// gesture pops back home instead of leaving the app. (Before
+  /// this, unique destinations used pushNamedAndRemoveUntil with
+  /// an always-false predicate: the page became the only route on
+  /// the stack, and system back exited the app from it.)
+  void goToDestination(BuildContext context, RouterDrawerDestination target) {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? home = homePath(context);
+    if (home == null || home == target.path) {
+      navigator.pushNamedAndRemoveUntil(target.path, (_) => false);
+    } else {
+      navigator.pushNamedAndRemoveUntil(home, (_) => false);
+      navigator.pushNamed(target.path);
+    }
+    setDrawerSelectionPath(target.path);
+  }
 }
 
 class NavigationProvider
@@ -103,6 +147,14 @@ class RouterDrawer extends StatelessWidget {
       controller.destinations,
     );
 
+    // Lux1547 v4.1: the drawer lives inside the current page's
+    // route, so the route's name is the ground truth for which
+    // top-level destination is on screen (the controller selection
+    // can lag behind back pops). Fall back to the controller when
+    // the drawer is opened from an unnamed pushed route.
+    final String? currentPath =
+        ModalRoute.of(context)?.settings.name ?? controller.drawerSelection;
+
     String? currentGroup = destinations.first.group;
 
     for (final destination in destinations) {
@@ -116,15 +168,11 @@ class RouterDrawer extends StatelessWidget {
       children.add(
         ListTile(
           enabled: destination.enabled?.call(context) ?? true,
-          selected:
-              destination.unique &&
-              destination.path == controller.drawerSelection,
+          selected: destination.unique && destination.path == currentPath,
           title: Text(destination.name),
           leading: destination.icon,
           onTap: destination.unique
-              ? () => Navigator.of(
-                  context,
-                ).pushNamedAndRemoveUntil(destination.path, (_) => false)
+              ? () => controller.goToDestination(context, destination)
               : () {
                   Scaffold.maybeOf(context)?.closeDrawer();
                   Navigator.of(context).pushNamed(destination.path);

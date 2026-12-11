@@ -164,6 +164,9 @@ class _TodaysShelfPageState extends State<TodaysShelfPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Lux1547 v4.1: top-level pages carry the drawer, like every
+      // stock page — without it this page had no way out at all.
+      drawer: const RouterDrawer(),
       appBar: AppBar(title: const Text("Today's shelf")),
       body: RefreshIndicator(
         onRefresh: () async {

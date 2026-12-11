@@ -8,9 +8,15 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-/// Lux1547 v4: This-or-That battles over the user's favourites,
-/// with a 32-post tournament bracket and an all-time top 10.
+/// Lux1547 v4: This-or-That battles, with a 32-post tournament
+/// bracket over the user's favourites and an all-time top 10.
 /// Wins and losses are tracked locally per post.
+///
+/// Lux1547 v4.1: casual duels no longer draw only from
+/// favourites — the duel pool is the favourites PLUS the wider
+/// feed (top-scored and newest), and it follows the mood dial:
+/// only posts inside the dial's current rating mix can be dealt,
+/// and the duel header wears the same mood face as the dial.
 class BattlesPage extends StatefulWidget {
   const BattlesPage({super.key});
 
@@ -22,6 +28,11 @@ class _BattlesPageState extends State<BattlesPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 3, vsync: this);
   List<Post> _favourites = const [];
+
+  /// Duel candidates: favourites merged with the wider feed,
+  /// deduplicated by post id. The tournament still runs on
+  /// [_favourites] alone — it is the favourites championship.
+  List<Post> _pool = const [];
   bool _loading = true;
 
   // Casual duel state.
@@ -48,15 +59,46 @@ class _BattlesPageState extends State<BattlesPage>
         posts.addAll(batch);
         if (batch.isEmpty) break;
       }
+      final merged = <int, Post>{for (final post in posts) post.id: post};
+      // The wider feed joins the pool: a page of top-scored posts
+      // and a page of the newest, so duels are not limited to
+      // what has already been favourited. A feed failure only
+      // costs the extra candidates, never the favourites.
+      try {
+        for (final tags in ['order:score', '']) {
+          final batch = await client.posts.page(
+            query: PostParams(tags: tags).toQuery(),
+            limit: 50,
+          );
+          for (final post in batch) {
+            merged[post.id] = post;
+          }
+        }
+      } on Object {
+        // Pool stays favourites-only this time.
+      }
       if (!mounted) return;
       setState(() {
         _favourites = posts;
+        _pool = merged.values.toList();
         _loading = false;
       });
       _nextDuel();
     } on Object {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// The pool a duel is dealt from right now: the full pool
+  /// filtered to the mood dial's rating mix. If the mix would
+  /// leave fewer than two posts, the unfiltered pool is used —
+  /// the game never strands on an empty table.
+  List<Post> _duelPool() {
+    final mood = context.read<Settings>().moodDial.value;
+    final filtered = _pool
+        .where((post) => MoodDial.allows(mood, post.rating))
+        .toList();
+    return filtered.length >= 2 ? filtered : _pool;
   }
 
   BattleBook get _book => BattleBook.decode(
@@ -94,17 +136,21 @@ class _BattlesPageState extends State<BattlesPage>
   }
 
   void _nextDuel() {
-    if (_favourites.length < 2) return;
+    final pool = _duelPool();
+    if (pool.length < 2) return;
     final random = Random();
-    Post a = _favourites[random.nextInt(_favourites.length)];
+    Post a = pool[random.nextInt(pool.length)];
     Post b = a;
     while (b.id == a.id) {
-      b = _favourites[random.nextInt(_favourites.length)];
+      b = pool[random.nextInt(pool.length)];
     }
     setState(() => _duel = (a, b));
   }
 
   Post? _byId(int id) {
+    for (final post in _pool) {
+      if (post.id == id) return post;
+    }
     for (final post in _favourites) {
       if (post.id == id) return post;
     }
@@ -140,11 +186,11 @@ class _BattlesPageState extends State<BattlesPage>
 
   Widget _duelView() {
     final duel = _duel;
-    if (_favourites.length < 2) {
+    if (_pool.length < 2) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('Favourite at least two posts to play.'),
+          child: Text('Not enough posts loaded to battle yet.'),
         ),
       );
     }
@@ -154,9 +200,21 @@ class _BattlesPageState extends State<BattlesPage>
       padding: const EdgeInsets.all(8),
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text('Tap the winner'),
+          // Lux1547 v4.1: the battles wear the mood too — the
+          // same face as the dial, live with its value.
+          ValueListenableBuilder<double>(
+            valueListenable: context.read<Settings>().moodDial,
+            builder: (context, mood, child) => Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  MoodFace(value: mood, size: 28),
+                  const SizedBox(width: 8),
+                  Text('Tap the winner · ${MoodDial.labelFor(mood)} mood'),
+                ],
+              ),
+            ),
           ),
           Expanded(
             child: Row(
@@ -330,6 +388,8 @@ class _BattlesPageState extends State<BattlesPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Lux1547 v4.1: drawer attached, like every stock page.
+      drawer: const RouterDrawer(),
       appBar: AppBar(
         title: const Text('Battles'),
         bottom: TabBar(
