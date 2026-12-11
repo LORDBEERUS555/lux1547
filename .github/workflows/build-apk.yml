@@ -1,0 +1,54 @@
+name: Build Lux1547 APK
+
+# Manual build of the Lux1547 rebrand (fork of clragon/e1547).
+# Produces a release APK signed with the dedicated Lux1547 keystore,
+# whose credentials live in the LUX1547_KEYSTORE / LUX1547_KEYCONFIG
+# repository secrets (mirrors the key handling of upstream deployment.yml).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Parse Flutter version
+        run: |
+          export FLUTTER_VERSION=$(./.github/workflows/get_flutter_version.sh)
+          echo "FLUTTER_VERSION=$FLUTTER_VERSION" >> $GITHUB_ENV
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Configure release keys
+        env:
+          KEYSTORE: ${{ secrets.LUX1547_KEYSTORE }}
+          KEYCONFIG: ${{ secrets.LUX1547_KEYCONFIG }}
+        run: |
+          mkdir -p android/keys
+          echo "$KEYSTORE" | base64 -d > android/keys/key.pkcs
+          echo "$KEYCONFIG" | base64 -d > android/keys/key.properties
+
+      - name: Build release APK
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lux1547-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

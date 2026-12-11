@@ -1,3 +1,10 @@
+# Lux1547
+
+> **Fork notice:** Lux1547 is a personal rebrand of [e1547](https://github.com/clynamic/e1547)
+> by LuxSoftware — new name, icon, and colours, same upstream code.
+> All credit for the app itself goes to the upstream authors; this fork is
+> GPL-3.0 licensed under the same terms as upstream (see LICENSE).
+
 <table>
   <tr>
     <td width="20%">

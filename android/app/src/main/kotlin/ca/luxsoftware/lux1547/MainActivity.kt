@@ -1,4 +1,4 @@
-package net.e1547
+package ca.luxsoftware.lux1547
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

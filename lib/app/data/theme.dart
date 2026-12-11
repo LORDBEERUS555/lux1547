@@ -2,20 +2,22 @@ import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const MaterialColor primarySwatch = MaterialColor(0xFFFCB328, <int, Color>{
-  50: Color(0xFFFFF6E5),
-  100: Color(0xFFFEE8BF),
-  200: Color(0xFFFED994),
-  300: Color(0xFFFDCA69),
-  400: Color(0xFFFCBE48),
-  500: Color(0xFFFCB328),
-  600: Color(0xFFFCAC24),
-  700: Color(0xFFFBA31E),
-  800: Color(0xFFFB9A18),
-  900: Color(0xFFFA8B0F),
+// Lux1547 rebrand: deep purple primary swatch (was e621 orange upstream).
+const MaterialColor primarySwatch = MaterialColor(0xFF9C27B0, <int, Color>{
+  50: Color(0xFFF3E5F5),
+  100: Color(0xFFE1BEE7),
+  200: Color(0xFFCE93D8),
+  300: Color(0xFFBA68C8),
+  400: Color(0xFFAB47BC),
+  500: Color(0xFF9C27B0),
+  600: Color(0xFF8E24AA),
+  700: Color(0xFF7B1FA2),
+  800: Color(0xFF6A1B9A),
+  900: Color(0xFF4A148C),
 });
 
-final Color accentColor = primarySwatch.shade400;
+// Lux1547 rebrand: red accent (was shade400 of the primary swatch upstream).
+final Color accentColor = const Color(0xFFE53935);
 
 enum AppTheme {
   dark,
@@ -43,8 +45,9 @@ enum AppTheme {
           colorScheme: ColorScheme.fromSwatch(
             primarySwatch: primarySwatch,
             accentColor: accentColor,
-            cardColor: Colors.grey[900],
-            backgroundColor: const Color.fromARGB(255, 20, 20, 20),
+            // Lux1547 rebrand: purple-black surfaces (was neutral grey).
+            cardColor: const Color.fromARGB(255, 30, 22, 44),
+            backgroundColor: const Color.fromARGB(255, 18, 12, 28),
             brightness: Brightness.dark,
           ),
         );
