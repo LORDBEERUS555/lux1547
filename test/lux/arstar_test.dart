@@ -18,7 +18,7 @@ void main() {
     generalTags: general,
     rating: rating,
     favCount: favCount,
-    createdAt: createdAt ?? DateTime(2026, 1, 1),
+    createdAt: createdAt ?? DateTime(2026),
   );
 
   group('TasteProfile', () {
@@ -81,9 +81,9 @@ void main() {
     test('flags loved artists whose newest post is old', () {
       final quiet = quietArtists(
         newestPostByArtist: {
-          'alpha': DateTime(2026, 1, 1), // 344 days ago
-          'beta': DateTime(2026, 12, 1), // recent
-          'gamma': DateTime(2026, 1, 1), // old but barely favourited
+          'alpha': DateTime(2026), // 344 days ago
+          'beta': DateTime(2026, 12), // recent
+          'gamma': DateTime(2026), // old but barely favourited
         },
         favouritesByArtist: {'alpha': 5, 'beta': 4, 'gamma': 1},
         now: now,
