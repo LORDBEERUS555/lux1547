@@ -1,3 +1,4 @@
+import 'package:e1547/app/app.dart';
 import 'package:e1547/lux/lux.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
@@ -18,7 +19,7 @@ class _LuxConnectorState extends State<LuxConnector> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final settings = context.read<Settings>();
       final streak = StreakState.decode(settings.streak.value);
@@ -26,6 +27,15 @@ class _LuxConnectorState extends State<LuxConnector> {
       if (touched != streak) {
         settings.streak.value = touched.encode();
       }
+      // Lux1547 v5.5: attach Lux Sync to the app's settings and
+      // database, then run the launch sync. Quiet by design:
+      // signed out or offline, it simply does nothing.
+      final sync = context.read<LuxSyncService>();
+      await sync.attach(
+        settings: settings,
+        database: context.read<AppStorage>().sqlite,
+      );
+      await sync.syncNow();
     });
   }
 

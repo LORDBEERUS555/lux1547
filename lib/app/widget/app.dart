@@ -117,6 +117,12 @@ class _ThemedApp extends StatelessWidget {
                                   ChangeNotifierProvider<ToyService>(
                                     create: (context) => ToyService(),
                                   ),
+                                  // Lux1547 v5.5: Lux Sync. Attached
+                                  // to the app's settings and
+                                  // database by LuxConnector.
+                                  ChangeNotifierProvider<LuxSyncService>(
+                                    create: (context) => LuxSyncService(),
+                                  ),
                                 ],
                                 child: LoadingCore(
                                   child: OnboardingGate(

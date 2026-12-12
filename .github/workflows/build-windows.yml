@@ -33,9 +33,16 @@ jobs:
           echo "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Build Windows release
+        env:
+          # Lux Sync's desktop OAuth client, baked in at build
+          # time. Optional: without these secrets the build still
+          # works; the app's sync section just reports that sync
+          # is not set up in this build.
+          LUX_SYNC_DESKTOP_CLIENT_ID: ${{ secrets.LUX_SYNC_DESKTOP_CLIENT_ID }}
+          LUX_SYNC_DESKTOP_CLIENT_SECRET: ${{ secrets.LUX_SYNC_DESKTOP_CLIENT_SECRET }}
         run: |
           flutter pub get
-          flutter build windows --release
+          flutter build windows --release --dart-define=LUX_SYNC_DESKTOP_CLIENT_ID=$env:LUX_SYNC_DESKTOP_CLIENT_ID --dart-define=LUX_SYNC_DESKTOP_CLIENT_SECRET=$env:LUX_SYNC_DESKTOP_CLIENT_SECRET
 
       - name: Package zip
         shell: pwsh
