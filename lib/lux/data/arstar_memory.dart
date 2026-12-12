@@ -437,14 +437,21 @@ const String arstarAppFacts =
 /// The standing instruction for memory capture, part of every
 /// conversation brief: the model may finish a reply with one
 /// "Remember:" line for a lasting fact, which the app extracts
-/// and stores (see [extractMemoryCandidates]).
+/// and stores (see [extractMemoryCandidates]). The fact must be
+/// about the user — v5.1's Arstar cheerfully "remembered" its
+/// own greeting ("I'm here to help you"), so the instruction
+/// now says so outright, and [isDurableMemoryCandidate] filters
+/// the extractions app-side as a second line of defence.
 const String arstarMemoryInstruction =
     'If I state a lasting fact or preference about me or my '
     'collection that is worth keeping, finish your reply with '
     'one extra line starting with "Remember:" followed by the '
-    'fact in a few words. Do this only for lasting facts, never '
-    'for one-off questions, and never invent a fact I did not '
-    'state.';
+    'fact in a few words. The fact must be about me — my taste, '
+    'my decisions, my preferences, my collection. Do this only '
+    'for lasting facts, never for one-off questions, and never '
+    'invent a fact I did not state. Never write a "Remember:" '
+    'line about yourself, your role or your abilities, and '
+    'never for greetings or pleasantries.';
 
 /// The standing instruction for post references: the model may
 /// only cite post ids it was actually given. The app enforces
@@ -584,6 +591,66 @@ String arstarSummaryPrompt({
   final text = kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   return (text: text, candidates: candidates.take(3).toList());
 }
+
+/// Whether an automatic "Remember:" candidate is a durable fact
+/// about the user, worth one of the memory slots. v5.1's first
+/// stored memory was Arstar's own greeting platitude ("I'm here
+/// to help you") — the model proposing facts about itself, or
+/// pleasantries, or next to nothing at all. This filter drops
+/// those. It is deliberately conservative, and it guards ONLY
+/// Arstar's automatic extractions: the user's own manual and
+/// bookmark captures are never filtered.
+bool isDurableMemoryCandidate(String fact) {
+  final text = fact.trim();
+  final lower = text.toLowerCase();
+
+  // Minimum substance: a real fact needs a few words, or at
+  // least a longer short phrase.
+  final words = lower.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+  if (words < 3 && text.length < 16) return false;
+
+  // Greetings and pleasantries are never facts.
+  if (RegExp(r'^(hi|hello|hey|greetings|welcome)\b').hasMatch(lower)) {
+    return false;
+  }
+  if (lower.startsWith('thanks for') ||
+      lower.startsWith('thank you for') ||
+      lower.contains("you're welcome") ||
+      lower.contains('you are welcome')) {
+    return false;
+  }
+
+  // Stock helper phrases, wherever they appear: Arstar talking
+  // about its own role, not about the user.
+  if (lower.contains('here to help') ||
+      lower.contains('happy to help') ||
+      lower.contains('glad to help') ||
+      lower.contains('let me know if')) {
+    return false;
+  }
+
+  // First-person openers paired with self/role talk: "I'm here
+  // to…", "I am Arstar…", "I'll help you…". A first-person line
+  // about the user's own taste ("I'm really into foxes") has
+  // none of the role words and survives.
+  final selfOpener = RegExp(
+    r"^(i['’]?m|i am|i['’]?ll|i will|i can)\b",
+  ).hasMatch(lower);
+  if (selfOpener &&
+      (lower.contains('arstar') ||
+          lower.contains('assistant') ||
+          lower.contains('helper') ||
+          lower.contains('here to') ||
+          lower.contains('help'))) {
+    return false;
+  }
+  return true;
+}
+
+/// [extractMemoryCandidates]' candidates with the junk dropped
+/// (see [isDurableMemoryCandidate]).
+List<String> filterMemoryCandidates(List<String> candidates) =>
+    candidates.where(isDurableMemoryCandidate).toList();
 
 /// Post-id-shaped tokens in model text: five to nine digits,
 /// optionally preceded by `#`. e621 post ids live in this range;

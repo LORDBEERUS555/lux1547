@@ -1,5 +1,6 @@
 export 'arstar.dart';
 export 'arstar_duties.dart';
+export 'arstar_errors.dart';
 export 'arstar_learn.dart';
 export 'arstar_memory.dart';
 export 'arstar_service.dart';

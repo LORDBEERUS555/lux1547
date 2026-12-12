@@ -309,6 +309,92 @@ void main() {
     });
   });
 
+  group('memory candidate sanity filter (v5.2)', () {
+    test('the brief forbids Remember lines about Arstar itself', () {
+      expect(arstarMemoryInstruction, contains('must be about me'));
+      expect(arstarMemoryInstruction, contains('Never write a'));
+      expect(arstarMemoryInstruction, contains('about yourself'));
+      expect(arstarMemoryInstruction, contains('greetings'));
+    });
+
+    test('drops the v5.1 live junk line and its kin', () {
+      // The exact first memory v5.1 stored: Arstar's own greeting.
+      expect(isDurableMemoryCandidate("I'm here to help you"), isFalse);
+      expect(
+        isDurableMemoryCandidate("I'm here to help you with your art"),
+        isFalse,
+      );
+      expect(
+        isDurableMemoryCandidate('I am Arstar, your friendly art helper'),
+        isFalse,
+      );
+      expect(isDurableMemoryCandidate("I'll help you find art"), isFalse);
+      expect(isDurableMemoryCandidate('I can help with that'), isFalse);
+    });
+
+    test('drops greetings and pleasantries', () {
+      expect(
+        isDurableMemoryCandidate('Hello there, nice to meet you'),
+        isFalse,
+      );
+      expect(isDurableMemoryCandidate("You're welcome, anytime"), isFalse);
+      expect(isDurableMemoryCandidate('Thanks for chatting with me'), isFalse);
+      expect(isDurableMemoryCandidate('Happy to help, as always'), isFalse);
+    });
+
+    test('drops lines with no substance', () {
+      expect(isDurableMemoryCandidate('foxes'), isFalse);
+      expect(isDurableMemoryCandidate('likes foxes'), isFalse);
+      expect(isDurableMemoryCandidate(''), isFalse);
+    });
+
+    test('keeps durable facts about the user', () {
+      expect(
+        isDurableMemoryCandidate('His favourite artist is trashbadger'),
+        isTrue,
+      );
+      expect(
+        isDurableMemoryCandidate('Loves Ralsei and indigo park art'),
+        isTrue,
+      );
+      expect(
+        isDurableMemoryCandidate('Prefers explicit art, mostly raccoons'),
+        isTrue,
+      );
+      expect(
+        isDurableMemoryCandidate('Collects plushies and sleeps with one'),
+        isTrue,
+      );
+    });
+
+    test('keeps first-person facts that are the user\'s own taste', () {
+      expect(isDurableMemoryCandidate("I'm really into foxes"), isTrue);
+      expect(isDurableMemoryCandidate('I collect Rambley merch'), isTrue);
+    });
+
+    test('keeps preferences about Arstar\'s behaviour', () {
+      expect(
+        isDurableMemoryCandidate('Wants Arstar to rank subscriptions weekly'),
+        isTrue,
+      );
+    });
+
+    test('filterMemoryCandidates keeps only the facts', () {
+      expect(
+        filterMemoryCandidates([
+          "I'm here to help you",
+          'His favourite artist is trashbadger',
+          'Hello there',
+          'Prefers safe art only on weekdays',
+        ]),
+        [
+          'His favourite artist is trashbadger',
+          'Prefers safe art only on weekdays',
+        ],
+      );
+    });
+  });
+
   group('post-id grounding', () {
     test('candidatePostIds finds id-shaped tokens only', () {
       expect(candidatePostIds('see #1234567 and 7654321, not 2026 or 42'), [
