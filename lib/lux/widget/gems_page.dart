@@ -24,6 +24,10 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
   bool _loading = true;
   String? _error;
 
+  /// Set when a load succeeded but dug up nothing — a result,
+  /// not a failure, so it is shown differently from [_error].
+  String? _notice;
+
   @override
   void initState() {
     super.initState();
@@ -55,28 +59,39 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
         }
         return;
       }
+      // v5.3: the tag set can hold up to 50 sources, but e621
+      // refuses any search with more than 40 terms in total —
+      // and order:score counts as one. The old single search
+      // over the whole set therefore failed every time with a
+      // 422. Fetch the set in cap-sized chunks instead and
+      // merge; the ranking afterwards is unchanged.
       final found = <int, Post>{};
-      for (int page = 1; page <= 2; page++) {
-        final posts = await client.posts.page(
-          query: PostParams(tags: '( ${sources.query} ) order:score').toQuery(),
-          page: page,
-          limit: 75,
-        );
-        for (final post in posts) {
-          found[post.id] = post;
+      final chunks = chunkFavLiveSources(sources.active, reservedTerms: 1);
+      for (final chunk in chunks) {
+        for (int page = 1; page <= 2; page++) {
+          final posts = await client.posts.page(
+            query: PostParams(
+              tags: '${favLiveOrQuery(chunk)} order:score',
+            ).toQuery(),
+            page: page,
+            limit: 75,
+          );
+          mergeGemsById(found, posts);
+          if (posts.isEmpty) break;
         }
-        if (posts.isEmpty) break;
       }
       if (!mounted) return;
       setState(() {
         _gems = rankGems(found.values);
+        _error = null;
+        _notice = found.isEmpty ? 'The digger found nothing this time.' : null;
         _loading = false;
       });
-    } on Object {
+    } on Object catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'The digger hit a wall. Pull to try again.';
+          _error = '${luxFetchErrorMessage(error)} Pull to try again.';
         });
       }
     }
@@ -90,7 +105,11 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
       appBar: AppBar(title: const Text('Hidden gems')),
       body: RefreshIndicator(
         onRefresh: () async {
-          setState(() => _loading = true);
+          setState(() {
+            _loading = true;
+            _error = null;
+            _notice = null;
+          });
           await _load();
         },
         child: _loading
@@ -101,6 +120,21 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
                   Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(_error!),
+                  ),
+                ],
+              )
+            : _notice != null
+            ? ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.diamond_outlined),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(_notice!)),
+                      ],
+                    ),
                   ),
                 ],
               )

@@ -104,13 +104,18 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
           ? await deriveFavLiveSources(client, username)
           : stored;
       if (!sources.isEmpty) {
-        final posts = await client.posts.page(
-          query: PostParams(tags: '( ${sources.query} )').toQuery(),
-          limit: 50,
-        );
-        for (final post in posts) {
-          if (post.id > settings.favLiveWatermark.value) {
-            candidates[post.id] = post;
+        // v5.3: chunked like the gem digger — one search over a
+        // full source set can exceed e621's 40-term cap, and the
+        // failure here was silent (the pack just never grew).
+        for (final chunk in chunkFavLiveSources(sources.active)) {
+          final posts = await client.posts.page(
+            query: PostParams(tags: favLiveOrQuery(chunk)).toQuery(),
+            limit: 50,
+          );
+          for (final post in posts) {
+            if (post.id > settings.favLiveWatermark.value) {
+              candidates[post.id] = post;
+            }
           }
         }
       }

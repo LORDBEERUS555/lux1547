@@ -13,6 +13,16 @@ double gemScore(Post post) {
   return score / (1 + post.favCount / 10);
 }
 
+/// Merges [posts] into [found], keyed by post id: a post found
+/// by more than one chunked search (or page) is kept once. The
+/// digger fetches its tag set in chunks (see chunkFavLiveSources)
+/// and merges every chunk's pages through here before ranking.
+void mergeGemsById(Map<int, Post> found, Iterable<Post> posts) {
+  for (final post in posts) {
+    found[post.id] = post;
+  }
+}
+
 /// Returns [posts] re-ranked as hidden gems, best first. Posts with
 /// a non-positive score sink to the bottom in score order.
 List<Post> rankGems(Iterable<Post> posts) {
