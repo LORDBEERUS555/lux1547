@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notified_preferences/notified_preferences.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:window_manager/window_manager.dart';
 
 export 'package:e1547/logs/logs.dart' show LogErrors, Logs;
 export 'package:e1547/settings/settings.dart' show AppInfo;
@@ -210,11 +211,66 @@ Future<void> completeDbImport() async {
   }
 }
 
+/// Lux1547 v5.4: the preferences key holding the desktop
+/// window's bounds, stored as "left,top,width,height".
+const String _windowBoundsKey = 'luxWindowBounds';
+
+/// Parses stored window bounds, or returns null when there are
+/// none or they are not sane enough to restore — a corrupt value
+/// or a since-disconnected monitor must never strand the window
+/// off-screen.
+Rect? luxWindowBoundsFromString(String? raw) {
+  if (raw == null) return null;
+  final parts = raw.split(',').map(double.tryParse).toList();
+  if (parts.length != 4 || parts.any((e) => e == null)) return null;
+  final rect = Rect.fromLTWH(parts[0]!, parts[1]!, parts[2]!, parts[3]!);
+  if (rect.width < 400 || rect.width > 7680) return null;
+  if (rect.height < 300 || rect.height > 4320) return null;
+  if (rect.left < -10000 || rect.left > 10000) return null;
+  if (rect.top < -10000 || rect.top > 10000) return null;
+  return rect;
+}
+
+String luxWindowBoundsToString(Rect bounds) =>
+    '${bounds.left},${bounds.top},${bounds.width},${bounds.height}';
+
+/// Saves the window bounds whenever a move or resize finishes,
+/// so the next launch reopens where the window was left.
+class _WindowBoundsSaver with WindowListener {
+  _WindowBoundsSaver(this._manager, this._preferences);
+
+  final WindowManager _manager;
+  final SharedPreferences _preferences;
+
+  @override
+  void onWindowResized() => _save();
+
+  @override
+  void onWindowMoved() => _save();
+
+  void _save() {
+    _manager.getBounds().then((bounds) {
+      _preferences.setString(_windowBoundsKey, luxWindowBoundsToString(bounds));
+    });
+  }
+}
+
 /// Returns an initialized WindowManager or null the current Platform is unsupported.
 Future<WindowManager?> initializeWindowManager() async {
   if ([Platform.isWindows, Platform.isLinux, Platform.isMacOS].any((e) => e)) {
     WindowManager manager = WindowManager.instance;
     await manager.ensureInitialized();
+    // Lux1547 v5.4: reopen at the size and position the window
+    // had last time. The first launch keeps the runner's default
+    // size; bounds are saved again whenever they change.
+    final preferences = await SharedPreferences.getInstance();
+    final bounds = luxWindowBoundsFromString(
+      preferences.getString(_windowBoundsKey),
+    );
+    if (bounds != null) {
+      await manager.setBounds(bounds);
+    }
+    manager.addListener(_WindowBoundsSaver(manager, preferences));
     return manager;
   }
   return null;

@@ -215,3 +215,32 @@ class AndroidStretchScrollBehaviour extends ScrollBehavior {
     return super.buildOverscrollIndicator(context, child, details);
   }
 }
+
+/// Lux1547 v5.4: desktop platforms get a visible scrollbar, like
+/// any desktop app. The stock behaviour above only customizes
+/// the overscroll indicator and inherits the base ScrollBehavior
+/// scrollbar, which draws nothing — so the Windows build had no
+/// scrollbar anywhere. Touch platforms keep the stock behaviour
+/// exactly; on desktop this mirrors MaterialScrollBehavior,
+/// with the thumb kept visible while content overflows.
+class LuxScrollBehaviour extends AndroidStretchScrollBehaviour {
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    switch (getPlatform(context)) {
+      case TargetPlatform.windows:
+      case TargetPlatform.macOS:
+      case TargetPlatform.linux:
+        return Scrollbar(
+          controller: details.controller,
+          thumbVisibility: true,
+          child: child,
+        );
+      default:
+        return super.buildScrollbar(context, child, details);
+    }
+  }
+}

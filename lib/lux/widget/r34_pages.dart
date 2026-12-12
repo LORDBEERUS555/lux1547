@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:e1547/app/app.dart';
 import 'package:e1547/lux/lux.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
@@ -313,29 +314,48 @@ class _R34HomePageState extends State<R34HomePage> {
     return Column(
       children: [
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(4),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-            ),
+          child: LuxTileGrid(
             itemCount: posts.length,
             itemBuilder: (context, index) {
               final post = posts[index];
               final adapted = post.toPost(
                 isFavorited: favourites.contains(post.id),
               );
-              return PostImageTile(
-                post: adapted,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => R34PostPage(post: post),
-                  ),
+              void open() => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => R34PostPage(post: post),
                 ),
-                onDoubleTap: settings.doubleTapFavourite.value
-                    ? () => _toggleFavourite(post)
-                    : null,
+              );
+              return LuxTileContextMenu(
+                actions: [
+                  LuxMenuAction(
+                    icon: Icons.open_in_full,
+                    label: 'Open post',
+                    onPressed: open,
+                  ),
+                  LuxMenuAction(
+                    icon: favourites.contains(post.id)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    label: favourites.contains(post.id)
+                        ? 'Unfavourite'
+                        : 'Favourite',
+                    onPressed: () => _toggleFavourite(post),
+                  ),
+                  LuxMenuAction(
+                    icon: Icons.open_in_browser,
+                    label: 'Open in browser',
+                    onPressed: () =>
+                        launch(_clientFor(settings).postUrl(post.id)),
+                  ),
+                ],
+                child: PostImageTile(
+                  post: adapted,
+                  onTap: open,
+                  onDoubleTap: settings.doubleTapFavourite.value
+                      ? () => _toggleFavourite(post)
+                      : null,
+                ),
               );
             },
           ),
@@ -670,6 +690,16 @@ class _R34FavouritesPageState extends State<R34FavouritesPage> {
     });
   }
 
+  /// Lux1547 v5.4: the right-click menu's way out of the
+  /// favourites list — same store the home page's toggle writes.
+  void _removeFavourite(R34Post post) {
+    final settings = context.read<Settings>();
+    final ids = r34FavouriteIds(settings.r34Favourites.value).toList()
+      ..remove(post.id);
+    settings.r34Favourites.value = jsonEncode(ids);
+    setState(() => _posts = _posts.where((e) => e.id != post.id).toList());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -688,22 +718,38 @@ class _R34FavouritesPageState extends State<R34FavouritesPage> {
                 ),
               ),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(4),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
-              ),
+          : LuxTileGrid(
               itemCount: _posts.length,
               itemBuilder: (context, index) {
                 final post = _posts[index];
-                return PostImageTile(
-                  post: post.toPost(isFavorited: true),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => R34PostPage(post: post),
+                void open() => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => R34PostPage(post: post),
+                  ),
+                );
+                return LuxTileContextMenu(
+                  actions: [
+                    LuxMenuAction(
+                      icon: Icons.open_in_full,
+                      label: 'Open post',
+                      onPressed: open,
                     ),
+                    LuxMenuAction(
+                      icon: Icons.favorite_border,
+                      label: 'Remove from favourites',
+                      onPressed: () => _removeFavourite(post),
+                    ),
+                    LuxMenuAction(
+                      icon: Icons.open_in_browser,
+                      label: 'Open in browser',
+                      onPressed: () => launch(
+                        _clientFor(context.read<Settings>()).postUrl(post.id),
+                      ),
+                    ),
+                  ],
+                  child: PostImageTile(
+                    post: post.toPost(isFavorited: true),
+                    onTap: open,
                   ),
                 );
               },

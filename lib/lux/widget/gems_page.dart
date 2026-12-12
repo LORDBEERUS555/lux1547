@@ -138,15 +138,12 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
                   ),
                 ],
               )
-            : GridView.builder(
-                padding: const EdgeInsets.all(4),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 4,
-                  crossAxisSpacing: 4,
-                ),
+            : LuxTileGrid(
                 itemCount: _gems.length,
-                itemBuilder: (context, index) => PostTile(post: _gems[index]),
+                itemBuilder: (context, index) => LuxTileContextMenu(
+                  actions: postTileActions(context, _gems[index]),
+                  child: PostTile(post: _gems[index]),
+                ),
               ),
       ),
     );
