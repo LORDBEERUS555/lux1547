@@ -8,15 +8,20 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-/// Lux1547 v4: This-or-That battles, with a 32-post tournament
-/// bracket over the user's favourites and an all-time top 10.
-/// Wins and losses are tracked locally per post.
+/// Lux1547 v4: This-or-That battles, with a tournament bracket
+/// over the battle pool and an all-time top 10. Wins and losses
+/// are tracked locally per post.
 ///
 /// Lux1547 v4.1: casual duels no longer draw only from
 /// favourites — the duel pool is the favourites PLUS the wider
 /// feed (top-scored and newest), and it follows the mood dial:
 /// only posts inside the dial's current rating mix can be dealt,
 /// and the duel header wears the same mood face as the dial.
+///
+/// Lux1547 v5: the tournament draws from that same wider pool
+/// too (the user's ruling — it used to be a favourites-only
+/// championship), mood filter and all, sized to the largest
+/// power-of-two field the pool supports.
 class BattlesPage extends StatefulWidget {
   const BattlesPage({super.key});
 
@@ -30,8 +35,8 @@ class _BattlesPageState extends State<BattlesPage>
   List<Post> _favourites = const [];
 
   /// Duel candidates: favourites merged with the wider feed,
-  /// deduplicated by post id. The tournament still runs on
-  /// [_favourites] alone — it is the favourites championship.
+  /// deduplicated by post id. Since v5 the tournament seeds from
+  /// this same pool (see [_duelPool]).
   List<Post> _pool = const [];
   bool _loading = true;
 
@@ -89,11 +94,13 @@ class _BattlesPageState extends State<BattlesPage>
     }
   }
 
-  /// The pool a duel is dealt from right now: posts that can
+  /// The pool battles are dealt from right now: posts that can
   /// show a still image (v5: no videos — they hit a loading
   /// wall), filtered to the mood dial's rating mix. If either cut
   /// would leave fewer than two posts, the wider set is used —
-  /// the game never strands on an empty table.
+  /// the game never strands on an empty table. Casual duels deal
+  /// from here, and since v5 the tournament seeds its bracket
+  /// from here too.
   List<Post> _duelPool() {
     final eligible = _pool
         .where(
@@ -262,17 +269,19 @@ class _BattlesPageState extends State<BattlesPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'A bracket of 32 favourites, duelled down to one champion.',
+                'A bracket from your favourites and the wider feed, '
+                'duelled down to one champion. The field is the '
+                'largest even bracket the pool supports.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _favourites.length < 2
+                onPressed: _duelPool().length < 2
                     ? null
                     : () {
                         _saveTournament(
                           Tournament.start(
-                            _favourites.map((post) => post.id).toList(),
+                            _duelPool().map((post) => post.id).toList(),
                           ),
                         );
                         setState(() {});
