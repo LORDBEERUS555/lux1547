@@ -20,5 +20,8 @@ export 'r34.dart';
 export 'remi_shelf.dart';
 export 'shelf.dart';
 export 'streak.dart';
+export 'sync.dart';
+export 'sync_auth.dart';
+export 'sync_service.dart';
 export 'toy.dart';
 export 'upload_tags.dart';

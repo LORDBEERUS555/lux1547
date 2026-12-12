@@ -6,6 +6,7 @@ import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/lux/widget/sync_section.dart';
 import 'package:e1547/lux/widget/theme_studio.dart';
 import 'package:e1547/lux/widget/toy_panel.dart';
 import 'package:e1547/settings/settings.dart';
@@ -103,6 +104,11 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
+              const SectionHeader(
+                indent: SectionHeader.listTileIndent,
+                title: 'Lux Sync',
+              ),
+              const LuxSyncSection(),
               const SectionHeader(
                 indent: SectionHeader.listTileIndent,
                 title: 'User',

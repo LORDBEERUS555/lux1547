@@ -15,6 +15,7 @@ export 'r34_pages.dart';
 export 'remi_shelf_page.dart';
 export 'shelf_page.dart';
 export 'streak_flame.dart';
+export 'sync_section.dart';
 export 'theme_studio.dart';
 export 'tile_grid.dart';
 export 'toy_panel.dart';
