@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:e1547/lux/data/arstar_memory.dart';
+
 /// Lux1547 v5: Arstar — the on-device AI helper.
 ///
 /// Design rule (settled with the user): the app is the memory, the
@@ -470,6 +472,62 @@ List<DownloadSortMove> planDownloadSort({
   }
   moves.sort((a, b) => a.fileName.compareTo(b.fileName));
   return moves;
+}
+
+/// Lux1547 v5.1: one ranked post with the model's reason for it.
+///
+/// The display rule (the fake-id fix): a ranked line is rendered
+/// from app data — this post's real id and artists — with the
+/// model's words attached only as a cleaned reason. The model's
+/// raw text, ids and all, is never what the user reads or taps.
+class RankedPost {
+  const RankedPost({required this.post, required this.reason});
+
+  final TastePost post;
+
+  /// The model's reason, with any post-id-shaped tokens stripped
+  /// (see `sanitiseReason` in arstar_memory.dart).
+  final String reason;
+
+  /// The display line, built entirely from app-side facts plus
+  /// the cleaned reason.
+  String get line {
+    final artists = post.artists.isEmpty
+        ? 'unknown artist'
+        : post.artists.join(', ');
+    final base = '#${post.id} by $artists';
+    return reason.isEmpty ? base : '$base — $reason';
+  }
+}
+
+/// Parses the model's ranking answer into [RankedPost]s. A line
+/// counts for a post when its first integer names a shortlist
+/// candidate; the rest of the line becomes the reason. Posts the
+/// model never mentioned keep their shortlist order at the end
+/// with no reason, so every candidate is accounted for — and no
+/// id outside the shortlist can ever appear, because lines are
+/// only ever built from the shortlist itself.
+List<RankedPost> parseRankedPosts(String response, List<TastePost> shortlist) {
+  final byId = {for (final post in shortlist) post.id: post};
+  final ranked = <RankedPost>[];
+  final seen = <int>{};
+  for (final line in const LineSplitter().convert(response)) {
+    for (final match in RegExp(r'\d+').allMatches(line)) {
+      final id = int.tryParse(match.group(0)!);
+      if (id == null || !byId.containsKey(id) || !seen.add(id)) continue;
+      final reason = sanitiseReason(
+        line.substring(match.end).replaceFirst(RegExp(r'^\s*[—–:.-]*\s*'), ''),
+      );
+      ranked.add(RankedPost(post: byId[id]!, reason: reason));
+      break;
+    }
+  }
+  for (final post in shortlist) {
+    if (seen.add(post.id)) {
+      ranked.add(RankedPost(post: post, reason: ''));
+    }
+  }
+  return ranked;
 }
 
 /// The prompt for looking at a picture: describe it and suggest

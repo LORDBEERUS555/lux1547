@@ -305,6 +305,31 @@ class Settings extends NotifiedSettings {
     initialValue: '',
   );
 
+  // Lux1547 v5.1: Arstar's memory, all stored on-device as JSON:
+  // the one persistent conversation thread (rolling summary plus
+  // recent messages), the long-term memory lines the user curates
+  // on the "What Arstar remembers" page, and any archived
+  // conversations from starting fresh. Nothing here is touched
+  // by the model download or by app updates.
+  late final ValueNotifier<String> arstarThread = createSetting(
+    key: 'arstarThread',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> arstarMemories = createSetting(
+    key: 'arstarMemories',
+    initialValue: '',
+  );
+  late final ValueNotifier<String> arstarArchives = createSetting(
+    key: 'arstarArchives',
+    initialValue: '',
+  );
+  // Keys of auto-learned memory lines the user deleted: a
+  // deleted learned fact is never silently re-learned.
+  late final ValueNotifier<String> arstarSuppressedLearned = createSetting(
+    key: 'arstarSuppressedLearned',
+    initialValue: '',
+  );
+
   late final ValueNotifier<bool> showBeta = createSetting<bool>(
     key: 'showBeta',
     initialValue: false,

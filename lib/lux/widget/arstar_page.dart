@@ -15,6 +15,15 @@ import 'package:url_launcher/url_launcher.dart';
 /// device; this page is where it is set up (one-time model
 /// download), where the user talks to it in plain words, and where
 /// its duties live as one-tap actions.
+///
+/// Lux1547 v5.1: the conversation is persistent — one ongoing
+/// thread stored on-device (see arstar_memory.dart), with
+/// long-term memory lines and a rolling summary, so reopening
+/// Arstar continues where the user left off instead of starting
+/// a new chat. Every post id Arstar mentions is grounded against
+/// the app's own data before it is shown (see
+/// groundPostReferences): made-up ids are dropped, never
+/// rendered, and ranked results render as real post tiles.
 class ArstarPage extends StatefulWidget {
   const ArstarPage({super.key, this.initialImage, this.initialPrompt});
 
@@ -32,13 +41,26 @@ class ArstarPage extends StatefulWidget {
 enum _Phase { checking, setup, downloading, ready }
 
 class _ChatEntry {
-  _ChatEntry({required this.fromUser, this.text = ''});
+  _ChatEntry({required this.fromUser, this.text = '', this.persisted = false});
 
   final bool fromUser;
   String text;
 
+  /// True when this entry is part of the stored thread (free
+  /// chat). Duty exchanges are session-only: they are not stored
+  /// and never fed back to the model.
+  final bool persisted;
+
+  /// Set when the model call behind this entry failed; failed
+  /// entries are shown but not stored.
+  bool failed = false;
+
   /// Extra controls under the message (post chips, save buttons).
   Widget? actions;
+
+  /// Small chips under the message: verified post links and
+  /// "Remembered:" confirmations.
+  final List<Widget> chips = [];
 }
 
 class _ArstarPageState extends State<ArstarPage> {
@@ -55,11 +77,23 @@ class _ArstarPageState extends State<ArstarPage> {
   Uint8List? _attachedImage;
   bool _askedInitial = false;
 
+  /// The persistent conversation and the long-term memory,
+  /// decoded from settings at startup and saved back on change.
+  late ArstarThread _thread;
+  late ArstarMemories _memories;
+  bool _threadLoaded = false;
+  bool _summarizing = false;
+
+  Settings get _settings => context.read<Settings>();
+
   @override
   void initState() {
     super.initState();
-    _service = ArstarService(settings: context.read<Settings>());
-    _tokenInput.text = context.read<Settings>().arstarToken.value;
+    final settings = context.read<Settings>();
+    _service = ArstarService(settings: settings);
+    _tokenInput.text = settings.arstarToken.value;
+    _thread = ArstarThread.decode(settings.arstarThread.value);
+    _memories = ArstarMemories.decode(settings.arstarMemories.value);
     _attachedImage = widget.initialImage;
     unawaited(_check());
   }
@@ -72,18 +106,59 @@ class _ArstarPageState extends State<ArstarPage> {
     super.dispose();
   }
 
+  void _saveThread() => _settings.arstarThread.value = _thread.encode();
+
+  void _saveMemories() => _settings.arstarMemories.value = _memories.encode();
+
   Future<void> _check() async {
     try {
       final installed = await _service.isInstalled();
       if (!mounted) return;
       setState(() => _phase = installed ? _Phase.ready : _Phase.setup);
-      if (installed) _maybeAskInitial();
+      if (installed) {
+        _loadThreadEntries();
+        _maybeAskInitial();
+        unawaited(_learnInBackground());
+      }
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.setup;
         _error = 'Arstar could not start: $e';
       });
+    }
+  }
+
+  /// Shows the stored thread, once, when the page first becomes
+  /// ready — the conversation continues, it does not restart.
+  void _loadThreadEntries() {
+    if (_threadLoaded) return;
+    _threadLoaded = true;
+    if (_thread.isEmpty) return;
+    setState(() {
+      for (final message in _thread.messages) {
+        _entries.add(
+          _ChatEntry(
+            fromUser: message.fromUser,
+            text: message.text,
+            persisted: true,
+          ),
+        );
+      }
+    });
+    _scrollDown();
+  }
+
+  /// One behavioural learning pass (arstar_learn.dart) so the
+  /// auto-learned memory lines are fresh for this session.
+  Future<void> _learnInBackground() async {
+    try {
+      final settings = _settings;
+      if (await runArstarLearning(context.read<Client>(), settings)) {
+        _memories = ArstarMemories.decode(settings.arstarMemories.value);
+      }
+    } on Object {
+      // Learning is a bonus; the chat works without it.
     }
   }
 
@@ -117,6 +192,7 @@ class _ArstarPageState extends State<ArstarPage> {
       );
       if (!mounted) return;
       setState(() => _phase = _Phase.ready);
+      _loadThreadEntries();
       _maybeAskInitial();
     } on ArstarException catch (e) {
       if (!mounted) return;
@@ -133,28 +209,233 @@ class _ArstarPageState extends State<ArstarPage> {
     }
   }
 
+  /// Sends one conversation turn: the brief (memory lines +
+  /// summary + recent thread + the new message) is assembled
+  /// app-side, the model answers it in a fresh engine chat, and
+  /// the exchange is stored. The model's reply is processed
+  /// before it is stored or settled: "Remember:" lines become
+  /// memory lines, and every post id is grounded.
   Future<void> _send() async {
     final text = _input.text.trim();
     if (_busy || (text.isEmpty && _attachedImage == null)) return;
     final image = _attachedImage;
     final prompt = text.isEmpty ? describePicturePrompt : text;
+    final displayText = text.isEmpty ? '(picture)' : text;
+    final brief = buildArstarBrief(
+      memories: _memories,
+      thread: _thread,
+      newMessage: prompt,
+      hasImage: image != null,
+    );
     setState(() {
       _entries.add(
-        _ChatEntry(fromUser: true, text: text.isEmpty ? '(picture)' : text),
+        _ChatEntry(fromUser: true, text: displayText, persisted: true),
       );
       _input.clear();
       _attachedImage = null;
       _busy = true;
     });
+    _thread = _thread.append(
+      ArstarChatMessage(fromUser: true, text: displayText, at: DateTime.now()),
+    );
+    _saveThread();
     _scrollDown();
-    await _streamAnswer((service) => service.ask(prompt, imageBytes: image));
+    final entry = await _streamAnswer(
+      (service) => service.askConversation(brief, imageBytes: image),
+      persisted: true,
+    );
+    if (!entry.failed) {
+      await _finishTurn(entry);
+      await _maybeSummarize();
+    }
+    if (mounted) setState(() => _busy = false);
+    _scrollDown();
   }
 
-  /// Runs a streaming model call into a fresh Arstar entry.
-  Future<void> _streamAnswer(
-    Stream<String> Function(ArstarService) call,
-  ) async {
-    final entry = _ChatEntry(fromUser: false);
+  /// Post-processes a finished conversation reply: extracts the
+  /// model's "Remember:" lines into the memory store, grounds
+  /// its post ids, then stores the cleaned reply in the thread.
+  Future<void> _finishTurn(_ChatEntry entry) async {
+    final extracted = extractMemoryCandidates(entry.text);
+    entry.text = extracted.text;
+    await _groundEntry(entry);
+    for (final candidate in extracted.candidates) {
+      final (next, added) = _memories.add(
+        candidate,
+        DateTime.now(),
+        source: ArstarMemorySource.arstar,
+      );
+      if (added == null) continue;
+      _memories = next;
+      _saveMemories();
+      late final Chip chip;
+      chip = Chip(
+        label: Text('Remembered: ${added.text}'),
+        onDeleted: () {
+          setState(() {
+            _memories = _memories.remove(added.id);
+            entry.chips.remove(chip);
+          });
+          _saveMemories();
+        },
+      );
+      entry.chips.add(chip);
+    }
+    _thread = _thread.append(
+      ArstarChatMessage(fromUser: false, text: entry.text, at: DateTime.now()),
+    );
+    _saveThread();
+    if (mounted) setState(() {});
+  }
+
+  /// When the thread outgrows the brief's recent window, asks
+  /// the model once to condense the older part into the rolling
+  /// summary. Best-effort: any failure leaves the thread as-is —
+  /// the brief still caps by budget, so the worst case is older
+  /// messages falling out of the window, never a broken chat.
+  Future<void> _maybeSummarize() async {
+    if (_summarizing || !_thread.needsSummary) return;
+    final split = _thread.summarySplit();
+    if (split == null) return;
+    _summarizing = true;
+    try {
+      final summary = await _service.askOnce(
+        arstarSummaryPrompt(
+          existingSummary: _thread.summary,
+          older: split.older,
+        ),
+      );
+      if (summary.isNotEmpty) {
+        _thread = _thread.applySummary(summary);
+        _saveThread();
+      }
+    } on Object {
+      // Left unsummarised on purpose; see the doc comment.
+    } finally {
+      _summarizing = false;
+    }
+  }
+
+  /// Verifies post ids against the app's own data. Ids the
+  /// lookup cannot confirm come back unverified — and unverified
+  /// means dropped (see [groundPostReferences]).
+  Future<Set<int>> _verifyPostIds(List<int> ids) async {
+    try {
+      final posts = await context.read<Client>().posts.byIds(ids: ids);
+      return posts.map((post) => post.id).toSet();
+    } on Object {
+      return {};
+    }
+  }
+
+  Future<String> _groundText(String text) async {
+    final ids = candidatePostIds(text);
+    if (ids.isEmpty) return text;
+    return groundPostReferences(text, await _verifyPostIds(ids));
+  }
+
+  /// Grounds an entry's text and hangs a tappable chip under it
+  /// for every verified post — the chips are built from the app's
+  /// own data, never from the model's raw text.
+  Future<void> _groundEntry(_ChatEntry entry) async {
+    final ids = candidatePostIds(entry.text);
+    if (ids.isEmpty) return;
+    final valid = await _verifyPostIds(ids);
+    entry.text = groundPostReferences(entry.text, valid);
+    for (final id in ids.where(valid.contains)) {
+      entry.chips.add(
+        ActionChip(label: Text('#$id'), onPressed: () => _openPost(id)),
+      );
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _openPost(int id) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PostsPage(params: PostParams(tags: 'id:$id')),
+      ),
+    );
+  }
+
+  /// "Remember this": the user teaches Arstar from a message in
+  /// the thread, with one tap.
+  void _rememberEntry(_ChatEntry entry) {
+    final (next, added) = _memories.add(entry.text, DateTime.now());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added == null
+              ? 'Already in Arstar\'s memory (or memory is full).'
+              : 'Arstar will remember that.',
+        ),
+      ),
+    );
+    if (added == null) return;
+    _memories = next;
+    _saveMemories();
+  }
+
+  /// Starting fresh is the user's choice, never forced: archive
+  /// the old thread (kept, read-only, on the memory page) or
+  /// delete it. Long-term memories survive either way.
+  Future<void> _newConversation() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Start a new conversation?'),
+        content: const Text(
+          'Arstar keeps its long-term memories either way — those '
+          'live under "What Arstar remembers". This conversation '
+          'can be archived (kept, read-only) or deleted for good.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Keep talking'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop('delete'),
+            child: const Text('Delete it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop('archive'),
+            child: const Text('Archive it'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'archive') {
+      final settings = _settings;
+      settings.arstarArchives.value = ArstarArchives.decode(
+        settings.arstarArchives.value,
+      ).push(_thread, DateTime.now()).encode();
+    }
+    _thread = const ArstarThread();
+    _saveThread();
+    await _service.newChat();
+    if (mounted) setState(_entries.clear);
+  }
+
+  Future<void> _openMemoryPage() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => const ArstarMemoryPage()));
+    // Memory lines may have been added, edited or deleted there;
+    // the next brief must use the current store.
+    if (mounted) {
+      _memories = ArstarMemories.decode(_settings.arstarMemories.value);
+    }
+  }
+
+  /// Runs a streaming model call into a fresh Arstar entry and
+  /// returns the entry once the stream settles.
+  Future<_ChatEntry> _streamAnswer(
+    Stream<String> Function(ArstarService) call, {
+    bool persisted = false,
+  }) async {
+    final entry = _ChatEntry(fromUser: false, persisted: persisted);
     setState(() => _entries.add(entry));
     _scrollDown();
     try {
@@ -166,11 +447,11 @@ class _ArstarPageState extends State<ArstarPage> {
         entry.text = 'Arstar had nothing to say to that.';
       }
     } on Object catch (e) {
+      entry.failed = true;
       entry.text = 'Arstar ran into a problem: $e';
-    } finally {
-      if (mounted) setState(() => _busy = false);
-      _scrollDown();
     }
+    _scrollDown();
+    return entry;
   }
 
   /// Runs a duty: app-side data gathering, then (usually) one model
@@ -215,26 +496,31 @@ class _ArstarPageState extends State<ArstarPage> {
     entry.text = 'Ranking ${shortlist.length} new posts by your taste…';
     if (mounted) setState(() {});
     final answer = await _service.askOnce(rankingPrompt(profile, shortlist));
-    final ranked = parseRanking(
-      answer,
-      shortlist.map((post) => post.id).toList(),
-    );
-    entry.text = answer;
-    entry.actions = Wrap(
-      spacing: 8,
-      children: [
-        for (final id in ranked.take(10))
-          ActionChip(
-            label: Text('#$id'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) =>
-                    PostsPage(params: PostParams(tags: 'id:$id')),
-              ),
-            ),
-          ),
-      ],
-    );
+    // The fake-id fix: the list is rendered from the app's own
+    // shortlist data (ids, artists), with the model's words kept
+    // only as cleaned reasons — its raw text is never shown. The
+    // results render as real post tiles fetched by the app.
+    final ranked = parseRankedPosts(answer, shortlist);
+    entry.text =
+        'Ranked by your taste, best first:\n'
+        '${ranked.map((r) => r.line).join('\n')}';
+    try {
+      final posts = await client.posts.byIds(
+        ids: ranked.take(10).map((r) => r.post.id).toList(),
+      );
+      if (posts.isNotEmpty) {
+        entry.actions = Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final post in posts)
+              SizedBox(width: 104, height: 104, child: PostTile(post: post)),
+          ],
+        );
+      }
+    } on Object {
+      // The tiles are a bonus; the grounded list above stands.
+    }
     if (mounted) setState(() {});
   }
 
@@ -250,8 +536,8 @@ class _ArstarPageState extends State<ArstarPage> {
       entry.text = 'None of your favourite artists have gone quiet.';
       return;
     }
-    entry.text = await _service.askOnce(
-      quietArtistsPrompt(quiet, DateTime.now()),
+    entry.text = await _groundText(
+      await _service.askOnce(quietArtistsPrompt(quiet, DateTime.now())),
     );
     if (mounted) setState(() {});
   }
@@ -266,7 +552,9 @@ class _ArstarPageState extends State<ArstarPage> {
           'ever favouriting it.';
       return;
     }
-    entry.text = await _service.askOnce(blacklistPrompt(candidates));
+    entry.text = await _groundText(
+      await _service.askOnce(blacklistPrompt(candidates)),
+    );
     final added = <String>{};
     entry.actions = StatefulBuilder(
       builder: (context, setLocal) => Wrap(
@@ -304,7 +592,7 @@ class _ArstarPageState extends State<ArstarPage> {
     }
     final answer = await _service.askOnce(bundlePrompt(seeds));
     final names = parseBundleNames(answer, seeds);
-    entry.text = answer;
+    entry.text = await _groundText(answer);
     final saved = <String>{};
     entry.actions = StatefulBuilder(
       builder: (context, setLocal) => Wrap(
@@ -383,18 +671,15 @@ class _ArstarPageState extends State<ArstarPage> {
         actions: [
           if (_phase == _Phase.ready) ...[
             IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'New chat',
-              onPressed: _busy
-                  ? null
-                  : () async {
-                      await _service.newChat();
-                      if (mounted) setState(_entries.clear);
-                    },
+              icon: const Icon(Icons.add_comment_outlined),
+              tooltip: 'New conversation',
+              onPressed: _busy ? null : () => unawaited(_newConversation()),
             ),
             PopupMenuButton<String>(
               onSelected: (value) async {
-                if (value == 'setup') {
+                if (value == 'memory') {
+                  await _openMemoryPage();
+                } else if (value == 'setup') {
                   setState(() => _phase = _Phase.setup);
                 } else if (value == 'delete') {
                   await _service.deleteModel();
@@ -402,6 +687,10 @@ class _ArstarPageState extends State<ArstarPage> {
                 }
               },
               itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'memory',
+                  child: Text('What Arstar remembers'),
+                ),
                 PopupMenuItem(value: 'setup', child: Text('Model & token')),
                 PopupMenuItem(value: 'delete', child: Text('Delete model')),
               ],
@@ -464,7 +753,10 @@ class _ArstarPageState extends State<ArstarPage> {
           'phone. It ranks your subscriptions by your taste, watches '
           'for artists who go quiet, suggests blacklist tags, builds '
           'tag bundles, sorts downloads, and can look at pictures '
-          'and describe them.',
+          'and describe them. It also remembers: your conversation '
+          'continues where you left it, and it keeps long-term '
+          'memories you can see and edit under "What Arstar '
+          'remembers".',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 16),
@@ -563,6 +855,25 @@ class _ArstarPageState extends State<ArstarPage> {
                         const SizedBox(height: 8),
                         entry.actions!,
                       ],
+                      if (entry.chips.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 8, runSpacing: 8, children: entry.chips),
+                      ],
+                      if (entry.persisted &&
+                          entry.text.isNotEmpty &&
+                          entry.text != '(picture)')
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.bookmark_add_outlined,
+                              size: 18,
+                            ),
+                            tooltip: 'Teach Arstar to remember this',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _rememberEntry(entry),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -671,12 +982,14 @@ class _ArstarPageState extends State<ArstarPage> {
                           _ChatEntry(fromUser: true, text: '(picture)'),
                         );
                       });
-                      await _streamAnswer(
+                      final entry = await _streamAnswer(
                         (service) => service.ask(
                           describePicturePrompt,
                           imageBytes: image,
                         ),
                       );
+                      if (!entry.failed) await _groundEntry(entry);
+                      if (mounted) setState(() => _busy = false);
                     },
             ),
           ),

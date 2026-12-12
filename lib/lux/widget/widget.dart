@@ -1,4 +1,5 @@
 export 'arstar_button.dart';
+export 'arstar_memory_page.dart';
 export 'arstar_page.dart';
 export 'battles_page.dart';
 export 'bundles.dart';

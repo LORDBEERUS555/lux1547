@@ -142,6 +142,17 @@ class ArstarService {
     _chat = null;
   }
 
+  /// Lux1547 v5.1: one turn of the persistent conversation. The
+  /// engine chat is reset first, so the composed brief (memory
+  /// lines + summary + recent thread, built app-side by
+  /// `buildArstarBrief`) is the model's whole context — exactly
+  /// the same context whether the app was restarted or not.
+  /// Continuity lives in the app's store, never in engine state.
+  Stream<String> askConversation(String brief, {Uint8List? imageBytes}) async* {
+    _chat = null;
+    yield* ask(brief, imageBytes: imageBytes);
+  }
+
   /// Asks the model something and streams the answer back token by
   /// token. [imageBytes] attaches a picture the model can look at.
   Stream<String> ask(String prompt, {Uint8List? imageBytes}) async* {

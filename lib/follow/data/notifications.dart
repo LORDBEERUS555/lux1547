@@ -10,6 +10,7 @@ import 'package:e1547/files/files.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
+import 'package:e1547/lux/data/arstar_duties.dart';
 import 'package:e1547/lux/data/own_posts.dart';
 import 'package:e1547/lux/data/shelf.dart';
 import 'package:e1547/post/post.dart';
@@ -226,6 +227,18 @@ Future<void> runLuxBackgroundChecks({
     }
   } on Exception catch (e, s) {
     logger.warn('Shelf warm-up failed', null, e, s);
+  }
+
+  // Lux1547 v5.1 (Arstar): one behavioural learning pass in the
+  // same hourly task, so Arstar's auto-learned memory stays
+  // current even when the Arstar page is not opened. All
+  // on-device, from data the app already fetches.
+  try {
+    if (await runArstarLearning(client, settings)) {
+      logger.info('Arstar learned new memory lines');
+    }
+  } on Exception catch (e, s) {
+    logger.warn('Arstar learning failed', null, e, s);
   }
 }
 

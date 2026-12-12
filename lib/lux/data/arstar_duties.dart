@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/lux/data/arstar.dart';
+import 'package:e1547/lux/data/arstar_learn.dart';
+import 'package:e1547/lux/data/arstar_memory.dart';
 import 'package:e1547/lux/data/doctor.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
@@ -180,4 +182,37 @@ Future<DownloadSortResult> sortDownloadsByArtist(
     }
   }
   return DownloadSortResult(moved: moved, skipped: skipped);
+}
+
+/// Lux1547 v5.1: one behavioural learning pass. Distils the
+/// user's favourites and quiet artists into auto-learned memory
+/// lines (see arstar_learn.dart) and reconciles the memory
+/// store. Runs on-device from data the app already fetches —
+/// called when the Arstar page opens and from the hourly
+/// background task, never per-scroll. Returns true when the
+/// stored memories changed.
+Future<bool> runArstarLearning(Client client, Settings settings) async {
+  final favourites = await fetchFavouriteFacts(client);
+  final profile = TasteProfile.build(favourites);
+  final quiet = profile.isEmpty
+      ? const <QuietArtist>[]
+      : await fetchQuietArtists(client, profile);
+  final candidates = learnCandidates(
+    favourites: favourites,
+    quiet: quiet,
+    now: DateTime.now(),
+  );
+  final current = ArstarMemories.decode(settings.arstarMemories.value);
+  final next = applyLearned(
+    current: current,
+    candidates: candidates,
+    suppressedKeys: decodeSuppressedKeys(
+      settings.arstarSuppressedLearned.value,
+    ),
+    now: DateTime.now(),
+  );
+  final encoded = next.encode();
+  if (encoded == settings.arstarMemories.value) return false;
+  settings.arstarMemories.value = encoded;
+  return true;
 }
