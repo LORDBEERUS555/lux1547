@@ -50,11 +50,12 @@ class _TodaysShelfPageState extends State<TodaysShelfPage> {
         return;
       }
       await _build(client, settings, now);
-    } on Object {
+    } on Object catch (error) {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'The shelf could not be built. Pull to try again.';
+          // v5.3: say what actually happened, in words.
+          _error = '${luxFetchErrorMessage(error)} Pull to try again.';
         });
       }
     }

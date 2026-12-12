@@ -106,3 +106,46 @@ Future<FavLiveSources> deriveFavLiveSources(
     tags: top(tagCounts, min: 2),
   );
 }
+
+/// e621's hard search cap: at most 40 terms in one search, and
+/// metatags count as terms. Verified live on 2026-12-11 against
+/// posts.json: 39 OR terms plus `order:score` (40 terms total)
+/// returns 200, while 40 OR terms plus `order:score` (41 total)
+/// fails with HTTP 422 "You cannot search for more than 40 tags
+/// at a time". A full Favourites Live set is up to 50 sources,
+/// so any single search over [FavLiveSources.query] can be over
+/// the cap and fail every time — the v5.2 hidden-gem digger did
+/// exactly that.
+const int e621MaxSearchTerms = 40;
+
+/// Splits [sources] into consecutive groups small enough that a
+/// search over one group, plus [reservedTerms] extra terms the
+/// caller adds itself (metatags such as `order:score`), stays
+/// within e621's 40-term cap. Order is preserved and no source
+/// is dropped or repeated, so merging the per-group results
+/// reproduces one big OR search.
+List<List<String>> chunkFavLiveSources(
+  List<String> sources, {
+  int reservedTerms = 0,
+}) {
+  final size = e621MaxSearchTerms - reservedTerms;
+  if (size <= 0) {
+    throw ArgumentError.value(
+      reservedTerms,
+      'reservedTerms',
+      'leaves no room for any source term',
+    );
+  }
+  return [
+    for (int i = 0; i < sources.length; i += size)
+      sources.sublist(
+        i,
+        i + size > sources.length ? sources.length : i + size,
+      ),
+  ];
+}
+
+/// The parenthesised OR query matching any of [terms]:
+/// `( ~a ~b ~c )`.
+String favLiveOrQuery(List<String> terms) =>
+    '( ${terms.map((e) => '~$e').join(' ')} )';

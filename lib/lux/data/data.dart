@@ -10,6 +10,7 @@ export 'colour.dart';
 export 'cum_pool.dart';
 export 'custom_theme.dart';
 export 'doctor.dart';
+export 'fetch_errors.dart';
 export 'gems.dart';
 export 'mood.dart';
 export 'own_posts.dart';

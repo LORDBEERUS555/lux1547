@@ -131,13 +131,17 @@ Future<ShelfBuild> buildShelf(
         ? await deriveFavLiveSources(client, username)
         : sources;
     if (!active.isEmpty) {
-      final posts = await client.posts.page(
-        query: PostParams(tags: '( ${active.query} )').toQuery(),
-        limit: 50,
-      );
-      for (final post in posts) {
-        if (post.id > settings.favLiveWatermark.value) {
-          candidates[post.id] = post;
+      // v5.3: chunked like the gem digger — one search over a
+      // full source set can exceed e621's 40-term cap and fail.
+      for (final chunk in chunkFavLiveSources(active.active)) {
+        final posts = await client.posts.page(
+          query: PostParams(tags: favLiveOrQuery(chunk)).toQuery(),
+          limit: 50,
+        );
+        for (final post in posts) {
+          if (post.id > settings.favLiveWatermark.value) {
+            candidates[post.id] = post;
+          }
         }
       }
     }
