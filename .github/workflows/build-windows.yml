@@ -22,11 +22,15 @@ jobs:
           export FLUTTER_VERSION=$(./.github/workflows/get_flutter_version.sh)
           echo "FLUTTER_VERSION=$FLUTTER_VERSION" >> $GITHUB_ENV
 
+      # No flutter-action here: its setup script needs `unzip`,
+      # which current windows-latest images no longer ship in Git
+      # Bash (exit 127). PowerShell's Expand-Archive is built in.
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$env:FLUTTER_VERSION-stable.zip" -OutFile flutter.zip
+          Expand-Archive flutter.zip -DestinationPath C:\
+          echo "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Build Windows release
         run: |
