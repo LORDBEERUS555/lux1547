@@ -159,10 +159,7 @@ void main() {
         response: Response(requestOptions: options(), statusCode: 422),
         type: DioExceptionType.badResponse,
       );
-      expect(
-        luxFetchErrorMessage(error),
-        'e621 answered with an error (422).',
-      );
+      expect(luxFetchErrorMessage(error), 'e621 answered with an error (422).');
     });
 
     test('a timeout says the site took too long', () {
@@ -170,10 +167,7 @@ void main() {
         requestOptions: options(),
         type: DioExceptionType.receiveTimeout,
       );
-      expect(
-        luxFetchErrorMessage(error),
-        'e621 took too long to answer.',
-      );
+      expect(luxFetchErrorMessage(error), 'e621 took too long to answer.');
       expect(
         luxFetchErrorMessage(TimeoutException('slow')),
         'e621 took too long to answer.',
@@ -181,9 +175,7 @@ void main() {
     });
 
     test('an unknown failure stays generic and leaks nothing', () {
-      final message = luxFetchErrorMessage(
-        StateError('some internal detail'),
-      );
+      final message = luxFetchErrorMessage(StateError('some internal detail'));
       expect(message, 'Something went wrong while loading.');
     });
 

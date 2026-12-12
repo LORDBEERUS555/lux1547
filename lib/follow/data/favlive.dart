@@ -138,10 +138,7 @@ List<List<String>> chunkFavLiveSources(
   }
   return [
     for (int i = 0; i < sources.length; i += size)
-      sources.sublist(
-        i,
-        i + size > sources.length ? sources.length : i + size,
-      ),
+      sources.sublist(i, i + size > sources.length ? sources.length : i + size),
   ];
 }
 

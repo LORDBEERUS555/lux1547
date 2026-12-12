@@ -84,9 +84,7 @@ class _HiddenGemsPageState extends State<HiddenGemsPage> {
       setState(() {
         _gems = rankGems(found.values);
         _error = null;
-        _notice = found.isEmpty
-            ? 'The digger found nothing this time.'
-            : null;
+        _notice = found.isEmpty ? 'The digger found nothing this time.' : null;
         _loading = false;
       });
     } on Object catch (error) {
