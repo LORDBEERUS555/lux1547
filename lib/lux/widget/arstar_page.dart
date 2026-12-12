@@ -259,7 +259,9 @@ class _ArstarPageState extends State<ArstarPage> {
     final extracted = extractMemoryCandidates(entry.text);
     entry.text = extracted.text;
     await _groundEntry(entry);
-    for (final candidate in extracted.candidates) {
+    // Only Arstar's automatic extractions pass the sanity
+    // filter — the user's own bookmark/manual captures never do.
+    for (final candidate in filterMemoryCandidates(extracted.candidates)) {
       final (next, added) = _memories.add(
         candidate,
         DateTime.now(),
@@ -471,7 +473,20 @@ class _ArstarPageState extends State<ArstarPage> {
     try {
       await duty(entry);
     } on Object catch (e) {
-      entry.text = 'That duty hit a problem: $e';
+      // The raw exception goes to the debug log only — the chat
+      // gets one human sentence (arstar_errors.dart) plus a way
+      // to run the same duty again.
+      debugPrint('Arstar duty "$label" failed: $e');
+      entry.failed = true;
+      entry.text = arstarDutyErrorMessage(e);
+      entry.actions = ActionChip(
+        avatar: const Icon(Icons.refresh, size: 16),
+        label: const Text('Try again'),
+        onPressed: () {
+          if (_busy) return;
+          unawaited(_runDuty(duty, label: label));
+        },
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
       _scrollDown();
