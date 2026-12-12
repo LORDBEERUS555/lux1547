@@ -81,17 +81,14 @@ class _TodaysShelfPageState extends State<TodaysShelfPage> {
         child: Text('Nothing here yet.'),
       );
     }
-    return GridView.builder(
+    return LuxTileGrid(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(4),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 4,
-        crossAxisSpacing: 4,
-      ),
       itemCount: posts.length,
-      itemBuilder: (context, index) => PostTile(post: posts[index]),
+      itemBuilder: (context, index) => LuxTileContextMenu(
+        actions: postTileActions(context, posts[index]),
+        child: PostTile(post: posts[index]),
+      ),
     );
   }
 

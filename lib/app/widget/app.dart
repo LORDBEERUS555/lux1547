@@ -83,7 +83,8 @@ class _ThemedApp extends StatelessWidget {
           return MaterialApp(
             title: AppInfo.instance.appName,
             theme: custom?.apply(stockTheme) ?? stockTheme,
-            scrollBehavior: AndroidStretchScrollBehaviour(),
+            // Lux1547 v5.4: visible scrollbars on desktop.
+            scrollBehavior: LuxScrollBehaviour(),
             localizationsDelegates: const [
               GlobalWidgetsLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,

@@ -175,15 +175,12 @@ class _FromRemiPageState extends State<FromRemiPage> {
                 ),
               ),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(4),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
-              ),
+          : LuxTileGrid(
               itemCount: _posts.length,
-              itemBuilder: (context, index) => PostTile(post: _posts[index]),
+              itemBuilder: (context, index) => LuxTileContextMenu(
+                actions: postTileActions(context, _posts[index]),
+                child: PostTile(post: _posts[index]),
+              ),
             ),
     );
   }
