@@ -115,10 +115,10 @@ void main() {
 
     test('chunked results rank exactly like one big search', () {
       final all = [
-        fakePost(1, score: 100, favCount: 0),
+        fakePost(1, score: 100),
         fakePost(2, score: 90, favCount: 90),
-        fakePost(3, score: 50, favCount: 0),
-        fakePost(4, score: 10, favCount: 0),
+        fakePost(3, score: 50),
+        fakePost(4),
       ];
       final found = <int, Post>{};
       // Two chunks, with post 2 straddling the seam.
