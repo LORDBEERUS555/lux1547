@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:e1547/client/client.dart';
-import 'package:e1547/follow/follow.dart';
 import 'package:e1547/lux/lux.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
@@ -62,80 +61,14 @@ class _TodaysShelfPageState extends State<TodaysShelfPage> {
   }
 
   Future<void> _build(Client client, Settings settings, DateTime now) async {
-    final candidates = <int, Post>{};
-
-    // Unseen Subscriptions posts.
-    final follows = await client.follows.all();
-    for (final follow in follows) {
-      if (follow.type == FollowType.bookmark) continue;
-      final posts = await client.posts.page(
-        query: PostParams(tags: follow.tags).toQuery(),
-        limit: 10,
-      );
-      for (final post in posts) {
-        if (post.id > (follow.latest ?? 0)) {
-          candidates[post.id] = post;
-        }
-      }
-    }
-
-    // Favourites Live posts past the in-app watermark.
-    final username = client.identity.username;
-    if (username != null) {
-      final sources = FavLiveSources.decode(settings.favLiveSources.value);
-      final active = sources.isEmpty
-          ? await deriveFavLiveSources(client, username)
-          : sources;
-      if (!active.isEmpty) {
-        final posts = await client.posts.page(
-          query: PostParams(tags: '( ${active.query} )').toQuery(),
-          limit: 50,
-        );
-        for (final post in posts) {
-          if (post.id > settings.favLiveWatermark.value) {
-            candidates[post.id] = post;
-          }
-        }
-      }
-    }
-
-    final sorted = candidates.values.toList()
-      ..sort((a, b) => b.id.compareTo(a.id));
-    final shelf = sorted.take(shelfSizeFor(now)).toList();
-
-    // Forgotten favourites: artists whose newest favourite is
-    // older than about six months.
-    final forgotten = <Post>[];
-    if (username != null) {
-      final byArtist = <String, List<DateTime>>{};
-      for (int page = 1; page <= 3; page++) {
-        final posts = await client.posts.favorites(page: page, limit: 75);
-        for (final post in posts) {
-          for (final artist in post.tags['artist'] ?? const <String>[]) {
-            byArtist.putIfAbsent(artist, () => []).add(post.createdAt);
-          }
-        }
-        if (posts.isEmpty) break;
-      }
-      for (final artist in forgottenArtists(byArtist, now: now)) {
-        final posts = await client.posts.page(
-          query: PostParams(tags: 'artist:$artist order:id_desc').toQuery(),
-          limit: 2,
-        );
-        forgotten.addAll(posts);
-      }
-    }
-
-    settings.shelfCache.value = ShelfCache(
-      day: ShelfCache.dayKey(now),
-      postIds: shelf.map((post) => post.id).toList(),
-      forgottenIds: forgotten.map((post) => post.id).toList(),
-    ).encode();
+    // The build itself lives in the data layer (buildShelf) so
+    // Arstar's background warm-up runs the exact same algorithm.
+    final result = await buildShelf(client, settings, now);
 
     if (!mounted) return;
     setState(() {
-      _shelf = shelf;
-      _forgotten = forgotten;
+      _shelf = result.shelf;
+      _forgotten = result.forgotten;
       _loading = false;
     });
   }

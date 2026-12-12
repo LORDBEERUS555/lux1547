@@ -1,3 +1,5 @@
+export 'arstar_button.dart';
+export 'arstar_page.dart';
 export 'battles_page.dart';
 export 'bundles.dart';
 export 'colour_scope.dart';

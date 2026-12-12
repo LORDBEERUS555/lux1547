@@ -102,4 +102,49 @@ void main() {
       expect(decoded.currentMatch, tournament.currentMatch);
     });
   });
+
+  group('isBattleEligible', () {
+    test('still-image posts can battle', () {
+      expect(
+        isBattleEligible(
+          ext: 'jpg',
+          sample: 'https://x/sample.jpg',
+          preview: 'https://x/preview.jpg',
+          file: 'https://x/file.jpg',
+        ),
+        isTrue,
+      );
+      expect(
+        isBattleEligible(
+          ext: 'GIF',
+          sample: null,
+          preview: 'https://x/preview.jpg',
+          file: 'https://x/file.gif',
+        ),
+        isTrue,
+      );
+    });
+
+    test('video and Flash posts are kept out — they hit a wall', () {
+      for (final ext in ['webm', 'mp4', 'swf']) {
+        expect(
+          isBattleEligible(
+            ext: ext,
+            sample: 'https://x/sample.$ext',
+            preview: 'https://x/preview.jpg',
+            file: 'https://x/file.$ext',
+          ),
+          isFalse,
+          reason: ext,
+        );
+      }
+    });
+
+    test('a post with nothing to show cannot battle', () {
+      expect(
+        isBattleEligible(ext: 'jpg', sample: null, preview: null, file: null),
+        isFalse,
+      );
+    });
+  });
 }

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:e1547/lux/lux.dart';
 import 'package:e1547/post/post.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -31,6 +33,30 @@ class LuxPostActions extends StatelessWidget {
         const SnackBar(content: Text('Could not prepare the post to send')),
       );
     }
+  }
+
+  /// Lux1547 v5: hand this post's picture to Arstar and let it
+  /// look at it — describe it and suggest tags.
+  Future<void> _askArstar(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final source = post.sample ?? post.file;
+    Uint8List? bytes;
+    if (source != null) {
+      try {
+        final file = await DefaultCacheManager().getSingleFile(source);
+        bytes = await file.readAsBytes();
+      } on Object {
+        bytes = null;
+      }
+    }
+    await navigator.push(
+      MaterialPageRoute(
+        builder: (context) => ArstarPage(
+          initialImage: bytes,
+          initialPrompt: describePicturePrompt,
+        ),
+      ),
+    );
   }
 
   void _moreLikeThis(BuildContext context) {
@@ -68,6 +94,11 @@ class LuxPostActions extends StatelessWidget {
             avatar: const Icon(Icons.auto_awesome, size: 18),
             label: const Text('More like this'),
             onPressed: () => _moreLikeThis(context),
+          ),
+          ActionChip(
+            avatar: const Icon(Icons.edit, size: 18),
+            label: const Text('Ask Arstar'),
+            onPressed: () => unawaited(_askArstar(context)),
           ),
         ],
       ),

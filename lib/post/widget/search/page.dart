@@ -104,6 +104,7 @@ class PostsPage extends StatelessWidget {
                               ),
                             ),
                             const CumButton(),
+                            const ArstarButton(),
                           ],
                         ),
                       ),

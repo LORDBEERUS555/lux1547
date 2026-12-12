@@ -89,16 +89,27 @@ class _BattlesPageState extends State<BattlesPage>
     }
   }
 
-  /// The pool a duel is dealt from right now: the full pool
-  /// filtered to the mood dial's rating mix. If the mix would
-  /// leave fewer than two posts, the unfiltered pool is used —
+  /// The pool a duel is dealt from right now: posts that can
+  /// show a still image (v5: no videos — they hit a loading
+  /// wall), filtered to the mood dial's rating mix. If either cut
+  /// would leave fewer than two posts, the wider set is used —
   /// the game never strands on an empty table.
   List<Post> _duelPool() {
+    final eligible = _pool
+        .where(
+          (post) => isBattleEligible(
+            ext: post.ext,
+            sample: post.sample,
+            preview: post.preview,
+            file: post.file,
+          ),
+        )
+        .toList();
     final mood = context.read<Settings>().moodDial.value;
-    final filtered = _pool
+    final filtered = eligible
         .where((post) => MoodDial.allows(mood, post.rating))
         .toList();
-    return filtered.length >= 2 ? filtered : _pool;
+    return filtered.length >= 2 ? filtered : eligible;
   }
 
   BattleBook get _book => BattleBook.decode(
@@ -166,11 +177,15 @@ class _BattlesPageState extends State<BattlesPage>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PostImageWidget(
-                post: post,
-                size: PostImageSize.sample,
-                fit: BoxFit.cover,
-              ),
+              // Lux1547 v5 fix: the card is a tall portrait slot, so
+              // the old cover fit centre-cropped most posts into an
+              // unrecognisable zoom. The whole post now fits inside
+              // the card (contain) over a plain dark backdrop, so a
+              // battle is always between two recognisable posts.
+              const ColoredBox(color: Colors.black),
+              // (PostImageWidget's own default fit is contain —
+              // deliberately NOT overridden to cover here.)
+              PostImageWidget(post: post, size: PostImageSize.sample),
               const Positioned(
                 bottom: 8,
                 left: 0,
@@ -186,7 +201,7 @@ class _BattlesPageState extends State<BattlesPage>
 
   Widget _duelView() {
     final duel = _duel;
-    if (_pool.length < 2) {
+    if (_duelPool().length < 2) {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),

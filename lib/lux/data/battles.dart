@@ -1,6 +1,22 @@
 import 'dart:convert';
 import 'dart:math';
 
+/// Lux1547 v5: whether a post can actually be battled. Battles
+/// are a still-image game: a video or Flash post's "sample" is a
+/// video file the image loader cannot decode, so those posts used
+/// to sit on a loading wall (or a blown-up thumbnail) forever.
+/// They are kept out of the duel pool entirely. GIFs count as
+/// images — they are stills that happen to move.
+bool isBattleEligible({
+  required String ext,
+  required String? sample,
+  required String? preview,
+  required String? file,
+}) {
+  if (sample == null && preview == null && file == null) return false;
+  return const {'jpg', 'jpeg', 'png', 'gif'}.contains(ext.toLowerCase());
+}
+
 /// Lux1547 v4: one post's record in This-or-That battles.
 class BattleRecord {
   const BattleRecord({this.wins = 0, this.losses = 0});

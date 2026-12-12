@@ -1,5 +1,10 @@
 import 'dart:convert';
 
+import 'package:e1547/client/client.dart';
+import 'package:e1547/follow/follow.dart';
+import 'package:e1547/post/post.dart';
+import 'package:e1547/settings/settings.dart';
+
 /// Lux1547 v4: how many posts Today's Shelf holds on [day].
 /// Fridays are the user's biggest favouriting day, so the Friday
 /// shelf is a double helping.
@@ -75,4 +80,101 @@ class ShelfCache {
     'postIds': postIds,
     'forgottenIds': forgottenIds,
   });
+}
+
+/// The two lists a shelf build produces: today's posts, and the
+/// forgotten-favourites artists section.
+class ShelfBuild {
+  const ShelfBuild({required this.shelf, required this.forgotten});
+
+  final List<Post> shelf;
+  final List<Post> forgotten;
+}
+
+/// Builds Today's Shelf and stores it in the shelf cache. Shared
+/// by the shelf page and by Arstar's background warm-up, which
+/// runs inside the hourly follows task so the shelf is already
+/// built before the user's early-morning browsing.
+///
+/// The shelf itself: unseen posts from the subscriptions, plus
+/// Favourites Live posts past its watermark, newest first, cut to
+/// the day's size. The forgotten section shows the newest posts
+/// from artists the user used to favourite but has not in a long
+/// while.
+Future<ShelfBuild> buildShelf(
+  Client client,
+  Settings settings,
+  DateTime now,
+) async {
+  final candidates = <int, Post>{};
+
+  // Unseen Subscriptions posts.
+  final follows = await client.follows.all();
+  for (final follow in follows) {
+    if (follow.type == FollowType.bookmark) continue;
+    final posts = await client.posts.page(
+      query: PostParams(tags: follow.tags).toQuery(),
+      limit: 10,
+    );
+    for (final post in posts) {
+      if (post.id > (follow.latest ?? 0)) {
+        candidates[post.id] = post;
+      }
+    }
+  }
+
+  // Favourites Live posts past the in-app watermark.
+  final username = client.identity.username;
+  if (username != null) {
+    final sources = FavLiveSources.decode(settings.favLiveSources.value);
+    final active = sources.isEmpty
+        ? await deriveFavLiveSources(client, username)
+        : sources;
+    if (!active.isEmpty) {
+      final posts = await client.posts.page(
+        query: PostParams(tags: '( ${active.query} )').toQuery(),
+        limit: 50,
+      );
+      for (final post in posts) {
+        if (post.id > settings.favLiveWatermark.value) {
+          candidates[post.id] = post;
+        }
+      }
+    }
+  }
+
+  final sorted = candidates.values.toList()
+    ..sort((a, b) => b.id.compareTo(a.id));
+  final shelf = sorted.take(shelfSizeFor(now)).toList();
+
+  // Forgotten favourites: artists whose newest favourite is
+  // older than about six months — show their newest work.
+  final forgotten = <Post>[];
+  if (username != null) {
+    final byArtist = <String, List<DateTime>>{};
+    for (int page = 1; page <= 3; page++) {
+      final posts = await client.posts.favorites(page: page, limit: 75);
+      for (final post in posts) {
+        for (final artist in post.tags['artist'] ?? const <String>[]) {
+          byArtist.putIfAbsent(artist, () => []).add(post.createdAt);
+        }
+      }
+      if (posts.isEmpty) break;
+    }
+    for (final artist in forgottenArtists(byArtist, now: now)) {
+      final posts = await client.posts.page(
+        query: PostParams(tags: 'artist:$artist order:id_desc').toQuery(),
+        limit: 2,
+      );
+      forgotten.addAll(posts);
+    }
+  }
+
+  settings.shelfCache.value = ShelfCache(
+    day: ShelfCache.dayKey(now),
+    postIds: shelf.map((post) => post.id).toList(),
+    forgottenIds: forgotten.map((post) => post.id).toList(),
+  ).encode();
+
+  return ShelfBuild(shelf: shelf, forgotten: forgotten);
 }

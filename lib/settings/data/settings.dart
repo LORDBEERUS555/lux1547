@@ -295,6 +295,16 @@ class Settings extends NotifiedSettings {
     initialValue: true,
   );
 
+  // Lux1547 v5: Arstar, the on-device AI helper. The user's own
+  // Hugging Face read token (needed once to download the Gemma 3n
+  // model, which Google gates behind its licence). The model runs
+  // fully on-device afterwards; the token is never used for
+  // anything else.
+  late final ValueNotifier<String> arstarToken = createSetting(
+    key: 'arstarToken',
+    initialValue: '',
+  );
+
   late final ValueNotifier<bool> showBeta = createSetting<bool>(
     key: 'showBeta',
     initialValue: false,

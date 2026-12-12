@@ -11,6 +11,7 @@ import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
 import 'package:e1547/lux/data/own_posts.dart';
+import 'package:e1547/lux/data/shelf.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/traits/traits.dart';
@@ -211,6 +212,20 @@ Future<void> runLuxBackgroundChecks({
     } on Exception catch (e, s) {
       logger.warn('Own posts check failed', null, e, s);
     }
+  }
+
+  // Lux1547 v5 (Arstar): pre-build Today's Shelf inside this
+  // hourly task, so it is already waiting when the user opens the
+  // app in the early morning. Skips when today's shelf is cached.
+  try {
+    final now = DateTime.now();
+    final cache = ShelfCache.decode(settings.shelfCache.value);
+    if (!cache.isFor(now)) {
+      await buildShelf(client, settings, now);
+      logger.info('Pre-built Today\'s Shelf');
+    }
+  } on Exception catch (e, s) {
+    logger.warn('Shelf warm-up failed', null, e, s);
   }
 }
 

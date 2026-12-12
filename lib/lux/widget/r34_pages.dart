@@ -276,6 +276,7 @@ class _R34HomePageState extends State<R34HomePage> {
             ],
           ),
           _R34CumButton(posts: _posts),
+          const ArstarButton(),
         ],
       ),
     );

@@ -54,7 +54,16 @@ final List<RouterDrawerDestination> rootDestintations = [
     path: '/art-tips',
     name: 'Art Tips',
     icon: const Icon(Icons.school),
-    builder: (context) => const PostsPage(params: PostParams(tags: 'tutorial')),
+    // Lux1547 v5: the plain `tutorial` search was not a tutorial
+    // feed at all — on e621 `tutorial` is aliased to the general
+    // `how-to` tag (alias active since 2015), whose 793 posts are
+    // full of meme and comic "how-tos". Searching `how-to` directly
+    // with the noise tags excluded keeps 568 of the 793 posts and
+    // drops every comic/meme/humor/parody post (verified against
+    // the live tag set, December 2026).
+    builder: (context) => const PostsPage(
+      params: PostParams(tags: 'how-to -comic -meme -humor -parody'),
+    ),
     visible: _onE621,
     group: _drawerSearchGroup,
   ),
@@ -112,6 +121,15 @@ final List<RouterDrawerDestination> rootDestintations = [
     builder: (context) => const R34FavouritesPage(),
     unique: true,
     visible: _onR34,
+    group: _drawerFollowsGroup,
+  ),
+  NamedRouterDrawerDestination(
+    path: '/arstar',
+    name: 'Arstar',
+    icon: const Icon(Icons.auto_awesome),
+    builder: (context) => const ArstarPage(),
+    unique: true,
+    visible: _onE621,
     group: _drawerFollowsGroup,
   ),
   NamedRouterDrawerDestination(

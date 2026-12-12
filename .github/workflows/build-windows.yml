@@ -1,0 +1,47 @@
+name: Build Lux1547 for Windows
+
+# Manual build of the Lux1547 Windows desktop app (fork of
+# clragon/e1547). Produces a zip of the release build folder:
+# unzip anywhere and run Lux1547.exe. No installer, no signing —
+# Windows SmartScreen will ask once; choose "More info" →
+# "Run anyway".
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Parse Flutter version
+        shell: bash
+        run: |
+          export FLUTTER_VERSION=$(./.github/workflows/get_flutter_version.sh)
+          echo "FLUTTER_VERSION=$FLUTTER_VERSION" >> $GITHUB_ENV
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build Windows release
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          Copy-Item windows/README-WINDOWS.txt build/windows/x64/runner/Release/README.txt
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath Lux1547-Windows.zip
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lux1547-windows
+          path: Lux1547-Windows.zip
+          if-no-files-found: error
