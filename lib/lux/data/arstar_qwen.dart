@@ -48,7 +48,7 @@ class QwenArstarEngine {
   Future<Directory> _dir() async {
     final support = await getApplicationSupportDirectory();
     final dir = Directory(path.join(support.path, 'arstar_qwen'));
-    if (!await dir.exists()) await dir.create(recursive: true);
+    if (!dir.existsSync()) await dir.create(recursive: true);
     return dir;
   }
 
@@ -56,14 +56,14 @@ class QwenArstarEngine {
       File(path.join((await _dir()).path, name));
 
   Future<bool> _fileMatches(File file, int size, String expectedSha256) async {
-    if (!await file.exists()) return false;
-    if (await file.length() != size) return false;
+    if (!file.existsSync()) return false;
+    if (file.lengthSync() != size) return false;
     final digest = await sha256.bind(file.openRead()).first;
     return digest.toString() == expectedSha256;
   }
 
   Future<bool> _filePresent(File file, int size) async =>
-      await file.exists() && await file.length() == size;
+      file.existsSync() && file.lengthSync() == size;
 
   /// Installed means both GGUF files are present at full size
   /// (their hashes were verified at download time), plus the
@@ -76,7 +76,7 @@ class QwenArstarEngine {
     if (!await _filePresent(mmproj, ArstarQwenModel.mmprojSize)) return false;
     if (Platform.isWindows) {
       final exe = await _serverExe();
-      if (!await exe.exists()) return false;
+      if (!exe.existsSync()) return false;
     }
     return true;
   }
@@ -161,11 +161,11 @@ class QwenArstarEngine {
 
   Future<void> _extractServer() async {
     final exe = await _serverExe();
-    if (await exe.exists()) return;
+    if (exe.existsSync()) return;
     final dir = await _dir();
     final zip = File(path.join(dir.path, ArstarQwenModel.serverZip));
     final outDir = Directory(path.join(dir.path, 'llama-server'));
-    if (!await outDir.exists()) await outDir.create(recursive: true);
+    if (!outDir.existsSync()) await outDir.create(recursive: true);
     // Windows 11 ships tar.exe, which reads zip files; fall
     // back to PowerShell's Expand-Archive where it is missing.
     var result = await Process.run('tar', ['-xf', zip.path, '-C', outDir.path]);
@@ -173,11 +173,10 @@ class QwenArstarEngine {
       result = await Process.run('powershell', [
         '-NoProfile',
         '-Command',
-        'Expand-Archive -Force -Path "${zip.path}" '
-            '-DestinationPath "${outDir.path}"',
+        'Expand-Archive -Force -Path "${zip.path}" -DestinationPath "${outDir.path}"',
       ]);
     }
-    if (result.exitCode != 0 || !await exe.exists()) {
+    if (result.exitCode != 0 || !exe.existsSync()) {
       throw const ArstarQwenException(
         'The llama-server runner could not be unpacked on this '
         'PC. The model itself is downloaded and safe.',
@@ -188,7 +187,7 @@ class QwenArstarEngine {
   Future<void> deleteModel() async {
     await shutdown();
     final dir = await _dir();
-    if (await dir.exists()) await dir.delete(recursive: true);
+    if (dir.existsSync()) await dir.delete(recursive: true);
   }
 
   /// Stops whichever runtime is alive. Called when the user
@@ -229,7 +228,7 @@ class QwenArstarEngine {
     final mmproj = await _file(ArstarQwenModel.mmprojFile);
     final engine = await LlamaEngine.spawn(
       modelParams: ModelParams(path: model.path),
-      contextParams: const ContextParams(nCtx: 4096),
+      contextParams: const ContextParams(),
       multimodalParams: MultimodalParams(mmprojPath: mmproj.path),
     );
     _llama = engine;
@@ -248,7 +247,7 @@ class QwenArstarEngine {
             : [LlamaMedia.imageBytes(imageBytes)],
       );
       await for (final event in chat.generate(
-        sampler: const SamplerParams(temperature: 1.0, topK: 64, topP: 0.95),
+        sampler: const SamplerParams(temperature: 1, topK: 64),
         maxTokens: 1024,
       )) {
         switch (event) {
