@@ -203,7 +203,123 @@ const String arstarPersona =
     'Lux1547 app. You help one user browse their art collection. '
     'Answer briefly and warmly, in plain words. When you are given '
     'a numbered list of posts, judge only those posts. Never invent '
-    'posts, artists or tags that were not given to you.';
+    'posts, artists or tags that were not given to you. Never claim '
+    'abilities you do not have: you cannot browse the web, search '
+    'e621, or fetch anything — if you cannot do something, say so '
+    'plainly instead of pretending.';
+
+/// Lux1547 v5.6: Arstar's trial brain — Huihui-Qwen3-VL-4B
+/// (abliterated), as GGUF files packed by mradermacher. Unlike
+/// Gemma, the repo is ungated: no Hugging Face token and no
+/// licence click-through, so the download is a plain fetch of
+/// two files, each pinned here by size and SHA-256 (community
+/// repos can be re-uploaded; the pins are the trust).
+abstract final class ArstarQwenModel {
+  static const String displayName = 'Qwen3-VL 4B';
+  static const String sizeLabel = '3.0 GB';
+
+  static const String repo =
+      'https://huggingface.co/mradermacher/'
+      'Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF/resolve/main';
+
+  static const String modelFile =
+      'Huihui-Qwen3-VL-4B-Instruct-abliterated.Q4_K_M.gguf';
+  static const String modelUrl = '$repo/$modelFile';
+  static const int modelSize = 2497282496;
+  static const String modelSha256 =
+      '20d58872549c13f5476622d2385027e1b346298558822eca8aa33cb8846d5765';
+
+  static const String mmprojFile =
+      'Huihui-Qwen3-VL-4B-Instruct-abliterated.mmproj-Q8_0.gguf';
+  static const String mmprojUrl = '$repo/$mmprojFile';
+  static const int mmprojSize = 453974624;
+  static const String mmprojSha256 =
+      'cd4503cef5b48c55da5f04edd06e88f3c10344129f19bd9ebffdab32d0590a02';
+
+  /// Windows only: llama.cpp's official llama-server (Vulkan
+  /// build, the same b10182 the phone binding pins), downloaded
+  /// once and run as a localhost sidecar. Pinned by SHA-256.
+  static const String serverZip = 'llama-b10182-bin-win-vulkan-x64.zip';
+  static const String serverUrl =
+      'https://github.com/ggml-org/llama.cpp/releases/download/'
+      'b10182/$serverZip';
+  static const int serverSize = 33636965;
+  static const String serverSha256 =
+      '79bbba88a4b44c2ba48df98117d5ed8fa525ea8405440fd2e801c702cbefe773';
+  static const String serverExe = 'llama-server.exe';
+}
+
+/// Lux1547 v5.6: one Arstar speed measurement — the trial's
+/// yardstick. Recorded by the service after every reply and
+/// shown on the Arstar page so the numbers can be read back.
+class ArstarSpeed {
+  const ArstarSpeed({
+    required this.engine,
+    required this.tokensPerSecond,
+    required this.timeToFirstTokenMs,
+    required this.tokens,
+    required this.at,
+  });
+
+  static ArstarSpeed? decode(String source) {
+    if (source.isEmpty) return null;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(source);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map<String, dynamic>) return null;
+    final tps = decoded['tps'];
+    final ttft = decoded['ttftMs'];
+    final tokens = decoded['tokens'];
+    final engine = decoded['engine'];
+    final at = decoded['at'];
+    if (tps is! num || ttft is! int || tokens is! int) return null;
+    return ArstarSpeed(
+      engine: engine is String ? engine : 'gemma',
+      tokensPerSecond: tps.toDouble(),
+      timeToFirstTokenMs: ttft,
+      tokens: tokens,
+      at: at is String
+          ? (DateTime.tryParse(at) ?? DateTime.fromMillisecondsSinceEpoch(0))
+          : DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
+
+  final String engine;
+  final double tokensPerSecond;
+  final int timeToFirstTokenMs;
+  final int tokens;
+  final DateTime at;
+
+  String encode() => jsonEncode({
+    'engine': engine,
+    'tps': tokensPerSecond,
+    'ttftMs': timeToFirstTokenMs,
+    'tokens': tokens,
+    'at': at.toIso8601String(),
+  });
+
+  /// The trial's hard floor: ~5 tok/s and ≤10 s to first token.
+  bool get passesFloor => tokensPerSecond >= 5 && timeToFirstTokenMs <= 10000;
+
+  String describe() {
+    final name = engine == 'qwen' ? ArstarQwenModel.displayName : 'Gemma 3n';
+    final seconds = (timeToFirstTokenMs / 1000).toStringAsFixed(1);
+    return 'Last reply · $name · ${tokensPerSecond.toStringAsFixed(1)} '
+        'tok/s · first words in ${seconds}s';
+  }
+}
+
+/// Lux1547 v5.6: how wide an Arstar chat bubble may grow. Phone
+/// keeps the long-standing 85%-of-screen rule exactly; wide
+/// screens cap out so bubbles hug their words instead of
+/// sprawling across a desktop window.
+double arstarBubbleMaxWidth(double screenWidth) {
+  final rule = screenWidth * 0.85;
+  return rule <= 700 ? rule : 700;
+}
 
 /// Asks the model to rank a shortlist of unseen subscription posts
 /// by the user's taste, best first, one short reason each.

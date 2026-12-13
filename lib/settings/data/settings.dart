@@ -330,6 +330,29 @@ class Settings extends NotifiedSettings {
     initialValue: '',
   );
 
+  // Lux1547 v5.6: which brain Arstar runs — 'gemma' (the
+  // original, still the default) or 'qwen' (the Qwen3-VL trial
+  // engine). Device-local on purpose: the two engines do not
+  // exist on every platform, so this never rides Lux Sync.
+  late final ValueNotifier<String> arstarEngine = createSetting(
+    key: 'arstarEngine',
+    initialValue: 'gemma',
+  );
+  // Lux1547 v5.6: the last Arstar speed measurement, as JSON
+  // ({engine, tps, ttftMs, tokens, at}) — the trial's speed
+  // readout, shown on the Arstar page. Device-local.
+  late final ValueNotifier<String> arstarLastSpeed = createSetting(
+    key: 'arstarLastSpeed',
+    initialValue: '',
+  );
+  // Lux1547 v5.6: the newest app version whose "What's New"
+  // dialog this device has already seen. Device-local: every
+  // device gets its own one showing.
+  late final ValueNotifier<String> lastSeenVersion = createSetting(
+    key: 'lastSeenVersion',
+    initialValue: '',
+  );
+
   late final ValueNotifier<bool> showBeta = createSetting<bool>(
     key: 'showBeta',
     initialValue: false,

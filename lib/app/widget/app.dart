@@ -126,22 +126,24 @@ class _ThemedApp extends StatelessWidget {
                                 ],
                                 child: LoadingCore(
                                   child: OnboardingGate(
-                                    child: AccountConnector(
-                                      navigatorKey: navigatorKey,
-                                      child: FollowConnector(
-                                        child: AppLinkHandler(
-                                          navigatorKey: navigatorKey,
-                                          child: NotificationOpener(
+                                    child: WhatsNewGate(
+                                      child: AccountConnector(
+                                        navigatorKey: navigatorKey,
+                                        child: FollowConnector(
+                                          child: AppLinkHandler(
                                             navigatorKey: navigatorKey,
-                                            child: LuxConnector(
-                                              child:
-                                                  FollowNotificationConnector(
-                                                    child: AppBubbleOverlay(
-                                                      navigatorKey:
-                                                          navigatorKey,
-                                                      child: child!,
+                                            child: NotificationOpener(
+                                              navigatorKey: navigatorKey,
+                                              child: LuxConnector(
+                                                child:
+                                                    FollowNotificationConnector(
+                                                      child: AppBubbleOverlay(
+                                                        navigatorKey:
+                                                            navigatorKey,
+                                                        child: child!,
+                                                      ),
                                                     ),
-                                                  ),
+                                              ),
                                             ),
                                           ),
                                         ),

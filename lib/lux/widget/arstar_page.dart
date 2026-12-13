@@ -178,7 +178,9 @@ class _ArstarPageState extends State<ArstarPage> {
   }
 
   Future<void> _download() async {
-    context.read<Settings>().arstarToken.value = _tokenInput.text.trim();
+    if (!_service.qwenSelected) {
+      context.read<Settings>().arstarToken.value = _tokenInput.text.trim();
+    }
     setState(() {
       _phase = _Phase.downloading;
       _downloadPercent = 0;
@@ -706,7 +708,7 @@ class _ArstarPageState extends State<ArstarPage> {
                   value: 'memory',
                   child: Text('What Arstar remembers'),
                 ),
-                PopupMenuItem(value: 'setup', child: Text('Model & token')),
+                PopupMenuItem(value: 'setup', child: Text('Engine & model')),
                 PopupMenuItem(value: 'delete', child: Text('Delete model')),
               ],
             ),
@@ -760,85 +762,202 @@ class _ArstarPageState extends State<ArstarPage> {
           style: Theme.of(context).textTheme.headlineSmall,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 12),
-        const Text(
-          'Arstar is a real AI helper — Google\'s Gemma 3n E2B — '
-          'that runs entirely on this device. No cloud, no account '
-          'with any AI service, nothing you ask it ever leaves the '
-          'phone. It ranks your subscriptions by your taste, watches '
-          'for artists who go quiet, suggests blacklist tags, builds '
-          'tag bundles, sorts downloads, and can look at pictures '
-          'and describe them. It also remembers: your conversation '
-          'continues where you left it, and it keeps long-term '
-          'memories you can see and edit under "What Arstar '
-          'remembers".',
-          textAlign: TextAlign.center,
-        ),
         const SizedBox(height: 16),
-        const Text(
-          'The model is a one-time 3.1 GB download from Google\'s '
-          'own Hugging Face page. Google gates it behind its Gemma '
-          'licence, so the download needs a free Hugging Face read '
-          'token that belongs to you:',
-          textAlign: TextAlign.center,
-        ),
+        _enginePicker(),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('1. Accept the Gemma licence'),
-          onPressed: () => launchUrl(
-            Uri.parse(ArstarModel.licenceUrl),
-            mode: LaunchMode.externalApplication,
+        if (_service.qwenSelected)
+          ..._qwenSetupChildren()
+        else ...[
+          const Text(
+            'Arstar is a real AI helper — Google\'s Gemma 3n E2B — '
+            'that runs entirely on this device. No cloud, no account '
+            'with any AI service, nothing you ask it ever leaves the '
+            'phone. It ranks your subscriptions by your taste, watches '
+            'for artists who go quiet, suggests blacklist tags, builds '
+            'tag bundles, sorts downloads, and can look at pictures '
+            'and describe them. It also remembers: your conversation '
+            'continues where you left it, and it keeps long-term '
+            'memories you can see and edit under "What Arstar '
+            'remembers".',
+            textAlign: TextAlign.center,
           ),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.open_in_new),
-          label: const Text('2. Create a free read token'),
-          onPressed: () => launchUrl(
-            Uri.parse(ArstarModel.tokenUrl),
-            mode: LaunchMode.externalApplication,
+          const SizedBox(height: 16),
+          const Text(
+            'The model is a one-time 3.1 GB download from Google\'s '
+            'own Hugging Face page. Google gates it behind its Gemma '
+            'licence, so the download needs a free Hugging Face read '
+            'token that belongs to you:',
+            textAlign: TextAlign.center,
           ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _tokenInput,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: const InputDecoration(
-            labelText: 'Hugging Face read token',
-            hintText: 'hf_…',
-            border: OutlineInputBorder(),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('1. Accept the Gemma licence'),
+            onPressed: () => launchUrl(
+              Uri.parse(ArstarModel.licenceUrl),
+              mode: LaunchMode.externalApplication,
+            ),
           ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('2. Create a free read token'),
+            onPressed: () => launchUrl(
+              Uri.parse(ArstarModel.tokenUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _tokenInput,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(
+              labelText: 'Hugging Face read token',
+              hintText: 'hf_…',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            icon: const Icon(Icons.download),
+            label: const Text('Download Arstar (3.1 GB)'),
+            onPressed: _download,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Wi-Fi recommended. The token is stored only on this '
+            'device and is used only for this download.',
             textAlign: TextAlign.center,
           ),
         ],
+      ],
+    );
+  }
+
+  /// Lux1547 v5.6: setup for the trial brain. No token, no
+  /// licence — the repo is ungated; the app verifies the files
+  /// against a known-good fingerprint after downloading.
+  List<Widget> _qwenSetupChildren() {
+    final supported = QwenArstarEngine.isSupportedPlatform;
+    return [
+      const Text(
+        'The trial brain is Qwen3-VL 4B — a different AI that '
+        'runs entirely on this device, like Gemma, but without '
+        'Gemma\'s habit of refusing adult art. It ranks your '
+        'subscriptions, watches for quiet artists, and looks at '
+        'pictures exactly the way Gemma did: Arstar\'s memories '
+        'and your conversation live in the app, not the brain, '
+        'and carry over untouched.',
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 16),
+      const Text(
+        'The download is about 3.0 GB from Hugging Face — no '
+        'token and no licence to accept this time. On Windows '
+        'it also fetches a small runner program (llama-server) '
+        'that the app starts on this PC only; nothing you ask '
+        'Arstar ever leaves the machine.',
+        textAlign: TextAlign.center,
+      ),
+      if (!supported) ...[
         const SizedBox(height: 16),
-        FilledButton.icon(
-          icon: const Icon(Icons.download),
-          label: const Text('Download Arstar (3.1 GB)'),
-          onPressed: _download,
-        ),
-        const SizedBox(height: 8),
         const Text(
-          'Wi-Fi recommended. The token is stored only on this '
-          'device and is used only for this download.',
+          'The trial brain runs on Android and Windows in this '
+          'build, so it cannot be downloaded here.',
           textAlign: TextAlign.center,
         ),
       ],
+      if (_error != null) ...[
+        const SizedBox(height: 12),
+        Text(
+          _error!,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+          textAlign: TextAlign.center,
+        ),
+      ],
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        icon: const Icon(Icons.download),
+        label: const Text('Download the Qwen brain (3.0 GB)'),
+        onPressed: supported ? _download : null,
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Wi-Fi recommended. Gemma stays installed either way — '
+        'flip back any time.',
+        textAlign: TextAlign.center,
+      ),
+    ];
+  }
+
+  /// Lux1547 v5.6: flips Arstar's brain. Gemma stays the
+  /// default; picking Qwen arms the trial (its model still
+  /// needs its one-time download, offered in the setup view).
+  Future<void> _setEngine(String? value) async {
+    if (value == null || value == _settings.arstarEngine.value) return;
+    setState(() => _settings.arstarEngine.value = value);
+    if (value == 'gemma') await _service.shutdownQwen();
+    if (mounted) await _check();
+  }
+
+  Widget _enginePicker() {
+    return Card(
+      child: RadioGroup<String>(
+        groupValue: _settings.arstarEngine.value,
+        onChanged: (value) => unawaited(_setEngine(value)),
+        child: const Column(
+          children: [
+            RadioListTile<String>(
+              value: 'gemma',
+              title: Text('Gemma 3n E2B — default'),
+              subtitle: Text(
+                'Arstar\'s original brain, by Google. Fast, '
+                'but it refuses or hedges around adult art.',
+              ),
+            ),
+            RadioListTile<String>(
+              value: 'qwen',
+              title: Text('Qwen3-VL 4B — trial'),
+              subtitle: Text(
+                'The new brain: describes adult art plainly. '
+                'Runs on Android and Windows; may be slower — '
+                'the speed line in chat keeps score.',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _chatView() {
     return Column(
       children: [
+        ValueListenableBuilder<String>(
+          valueListenable: _settings.arstarLastSpeed,
+          builder: (context, raw, child) {
+            final speed = ArstarSpeed.decode(raw);
+            if (speed == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Text(
+                speed.describe(),
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            );
+          },
+        ),
         Expanded(
           child: ListView.builder(
             controller: _scroll,
@@ -846,52 +965,20 @@ class _ArstarPageState extends State<ArstarPage> {
             itemCount: _entries.length,
             itemBuilder: (context, index) {
               final entry = _entries[index];
-              return Align(
-                alignment: entry.fromUser
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  padding: const EdgeInsets.all(12),
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.85,
-                  ),
-                  decoration: BoxDecoration(
-                    color: entry.fromUser
-                        ? Theme.of(context).colorScheme.primaryContainer
-                        : Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SelectableText(entry.text),
-                      if (entry.actions != null) ...[
-                        const SizedBox(height: 8),
-                        entry.actions!,
-                      ],
-                      if (entry.chips.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Wrap(spacing: 8, runSpacing: 8, children: entry.chips),
-                      ],
-                      if (entry.persisted &&
-                          entry.text.isNotEmpty &&
-                          entry.text != '(picture)')
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: IconButton(
-                            icon: const Icon(
-                              Icons.bookmark_add_outlined,
-                              size: 18,
-                            ),
-                            tooltip: 'Teach Arstar to remember this',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _rememberEntry(entry),
-                          ),
-                        ),
-                    ],
-                  ),
+              return ArstarBubble(
+                fromUser: entry.fromUser,
+                text: entry.text,
+                maxWidth: arstarBubbleMaxWidth(
+                  MediaQuery.of(context).size.width,
                 ),
+                actions: entry.actions,
+                chips: entry.chips,
+                onRemember:
+                    entry.persisted &&
+                        entry.text.isNotEmpty &&
+                        entry.text != '(picture)'
+                    ? () => _rememberEntry(entry)
+                    : null,
               );
             },
           ),
