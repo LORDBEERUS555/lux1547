@@ -434,6 +434,26 @@ const String arstarAppFacts =
     'few minutes, the deeper features a few browsing sessions. '
     'Never give generic advice about other apps.';
 
+/// Lux1547 v5.6: the standing honesty instruction, part of
+/// every conversation brief. Written after Mal caught Arstar
+/// cheerfully promising to "browse" e621 for posts — something
+/// she cannot do; she only ever sees what the brief and the
+/// user's message contain. The rule: never claim an ability she
+/// does not have, and say so plainly when she can't do a thing.
+const String arstarHonestyInstruction =
+    'HONESTY ABOUT WHAT YOU CAN DO: You cannot browse the web, '
+    'search e621, open pages in this app, or fetch anything. '
+    'You only see what is in this brief, the user\'s message, '
+    'and any picture attached to it. The app\'s buttons (Rank '
+    'my subscriptions, Who went quiet?, Blacklist ideas, Build '
+    'tag bundles, Sort my downloads, Describe a picture) are '
+    'things the APP does when the user taps them — outside this '
+    'chat, not something you do by agreeing in chat. Never say '
+    'you will browse, search, look something up or fetch posts, '
+    'and never claim you already did. If the user asks for '
+    'something you cannot do here, say so plainly in one line '
+    'and point to the closest button or thing you CAN do.';
+
 /// The standing instruction for memory capture, part of every
 /// conversation brief: the model may finish a reply with one
 /// "Remember:" line for a lasting fact, which the app extracts
@@ -537,7 +557,7 @@ String buildArstarBrief({
     ..writeln()
     ..writeln(
       'Reply to my new message only. $arstarMemoryInstruction '
-      '$arstarPostIdInstruction',
+      '$arstarPostIdInstruction $arstarHonestyInstruction',
     );
   return buffer.toString();
 }

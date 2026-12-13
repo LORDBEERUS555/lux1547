@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:e1547/lux/data/arstar.dart';
+import 'package:e1547/lux/data/arstar_qwen.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
@@ -15,6 +16,12 @@ import 'package:flutter_edge_ai_mediapipe/flutter_edge_ai_mediapipe.dart';
 ///
 /// Mobile loads the MediaPipe `.task` build; desktop loads the
 /// LiteRT-LM `.litertlm` build of the same model.
+///
+/// Lux1547 v5.6: a second brain lives behind this same service —
+/// the Qwen3-VL trial engine (`arstar_qwen.dart`). The settings
+/// value `arstarEngine` picks which one answers; everything
+/// above this class (brief, memory, duties) is unchanged, and
+/// both engines read the same memory store.
 class ArstarException implements Exception {
   const ArstarException(this.message);
 
@@ -29,8 +36,18 @@ class ArstarService {
 
   final Settings settings;
 
+  final QwenArstarEngine _qwen = QwenArstarEngine();
+
   InferenceChat? _chat;
   bool _initialized = false;
+
+  /// True when the trial Qwen engine is the selected brain.
+  bool get qwenSelected => settings.arstarEngine.value == 'qwen';
+
+  /// Stops the Qwen runtimes (the Windows sidecar process, the
+  /// Android model). Called when the user switches back to
+  /// Gemma or deletes the Qwen model.
+  Future<void> shutdownQwen() => _qwen.shutdown();
 
   static bool get _isMobile => Platform.isAndroid || Platform.isIOS;
 
@@ -54,16 +71,26 @@ class ArstarService {
   }
 
   Future<bool> isInstalled() async {
+    if (qwenSelected) return _qwen.isInstalled();
     await _ensureInitialized();
     return FlutterEdgeAi.isModelInstalled(modelFilename);
   }
 
-  /// Downloads the model from Google's Hugging Face repo. The
-  /// user's own read token is required because Google gates the
-  /// repo behind its Gemma licence — see [ArstarModel.licenceUrl].
+  /// Downloads the selected engine's model. Gemma's comes from
+  /// Google's Hugging Face repo and needs the user's own read
+  /// token because Google gates it behind its Gemma licence —
+  /// see [ArstarModel.licenceUrl]. Qwen's repo is ungated.
   Future<void> download({
     required void Function(int percent) onProgress,
   }) async {
+    if (qwenSelected) {
+      try {
+        await _qwen.download(onProgress: onProgress);
+      } on ArstarQwenException catch (e) {
+        throw ArstarException(e.message);
+      }
+      return;
+    }
     await _ensureInitialized();
     final token = settings.arstarToken.value.trim();
     try {
@@ -81,6 +108,10 @@ class ArstarService {
   }
 
   Future<void> deleteModel() async {
+    if (qwenSelected) {
+      await _qwen.deleteModel();
+      return;
+    }
     await _ensureInitialized();
     await FlutterEdgeAi.uninstallModel(modelFilename);
     _chat = null;
@@ -153,9 +184,49 @@ class ArstarService {
     yield* ask(brief, imageBytes: imageBytes);
   }
 
-  /// Asks the model something and streams the answer back token by
-  /// token. [imageBytes] attaches a picture the model can look at.
+  /// Asks the selected engine something and streams the answer
+  /// back token by token. [imageBytes] attaches a picture the
+  /// model can look at. Every finished reply records its speed
+  /// (see [ArstarSpeed]) — the v5.6 trial runs on those numbers.
   Stream<String> ask(String prompt, {Uint8List? imageBytes}) async* {
+    final engineName = qwenSelected ? 'qwen' : 'gemma';
+    final stopwatch = Stopwatch()..start();
+    int? firstTokenMs;
+    var chunks = 0;
+    final source = qwenSelected
+        ? _qwen.ask(prompt, imageBytes: imageBytes)
+        : _askGemma(prompt, imageBytes: imageBytes);
+    try {
+      await for (final token in source) {
+        firstTokenMs ??= stopwatch.elapsedMilliseconds;
+        chunks++;
+        yield token;
+      }
+    } on ArstarQwenException catch (e) {
+      throw ArstarException(e.message);
+    }
+    stopwatch.stop();
+    final tokens = qwenSelected && _qwen.lastTokenCount > 0
+        ? _qwen.lastTokenCount
+        : chunks;
+    if (tokens > 0 && firstTokenMs != null) {
+      final generationMs = stopwatch.elapsedMilliseconds - firstTokenMs;
+      final serverTps = qwenSelected ? _qwen.lastServerTps : null;
+      final tps =
+          serverTps ?? (generationMs > 0 ? tokens * 1000 / generationMs : 0.0);
+      if (tps > 0) {
+        settings.arstarLastSpeed.value = ArstarSpeed(
+          engine: engineName,
+          tokensPerSecond: tps,
+          timeToFirstTokenMs: firstTokenMs,
+          tokens: tokens,
+          at: DateTime.now(),
+        ).encode();
+      }
+    }
+  }
+
+  Stream<String> _askGemma(String prompt, {Uint8List? imageBytes}) async* {
     final chat = await _ensureChat();
     if (imageBytes != null) {
       await chat.addQueryChunk(
