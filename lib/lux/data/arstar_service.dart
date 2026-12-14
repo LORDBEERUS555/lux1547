@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:e1547/lux/data/arstar.dart';
+import 'package:e1547/lux/data/arstar_image.dart';
 import 'package:e1547/lux/data/arstar_qwen.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:path/path.dart' as path;
@@ -137,11 +138,19 @@ class ArstarService {
   /// at. Every finished reply records its speed (see
   /// [ArstarSpeed]), shown on the Arstar page.
   Stream<String> ask(String prompt, {Uint8List? imageBytes}) async* {
+    // v5.7.1: every photo is shrunk to a model-safe size
+    // before the engine ever sees it — a full-resolution
+    // photo killed the Windows sidecar mid-answer in v5.7.
+    // This is the one choke point: the chat, the duties and
+    // the Penis Checker all reach the model through here.
+    final preparedImage = imageBytes == null
+        ? null
+        : prepareArstarPhoto(imageBytes);
     final stopwatch = Stopwatch()..start();
     int? firstTokenMs;
     var chunks = 0;
     try {
-      await for (final token in _qwen.ask(prompt, imageBytes: imageBytes)) {
+      await for (final token in _qwen.ask(prompt, imageBytes: preparedImage)) {
         firstTokenMs ??= stopwatch.elapsedMilliseconds;
         chunks++;
         yield token;

@@ -192,13 +192,21 @@ class QwenArstarEngine {
     if (dir.existsSync()) await dir.delete(recursive: true);
   }
 
+  /// Forgets the Windows sidecar: kills the process if one
+  /// is recorded and clears the port, so the next ask starts
+  /// a fresh server. Also the recovery move when a server
+  /// dies mid-answer (see [_askWindows]).
+  void _forgetServer() {
+    _serverProcess?.kill();
+    _serverProcess = null;
+    _serverPort = null;
+  }
+
   /// Stops whichever runtime is alive. Called when the user
   /// switches back to Gemma or deletes the model, so no
   /// sidecar process or loaded model outlives its welcome.
   Future<void> shutdown() async {
-    _serverProcess?.kill();
-    _serverProcess = null;
-    _serverPort = null;
+    _forgetServer();
     final llama = _llama;
     _llama = null;
     if (llama != null) {
@@ -359,7 +367,43 @@ class QwenArstarEngine {
     return 'image/png';
   }
 
+  /// One Windows ask, with the v5.7.1 recovery: when the
+  /// sidecar dies mid-answer before a single token arrived
+  /// (the live v5.7 Checker failure — a full-size photo made
+  /// llama-server fall over), the dead server is forgotten
+  /// and the ask is retried once against a fresh one. If it
+  /// dies again, or dies after words already reached the
+  /// user, the failure surfaces as one human sentence — the
+  /// raw transport error never reaches the chat or the
+  /// Checker (the v5.2 duty-error rule).
   Stream<String> _askWindows(String prompt, {Uint8List? imageBytes}) async* {
+    var yielded = 0;
+    var restarted = false;
+    while (true) {
+      try {
+        await for (final token in _askWindowsOnce(
+          prompt,
+          imageBytes: imageBytes,
+        )) {
+          yielded++;
+          yield token;
+        }
+        return;
+      } on Object catch (e) {
+        if (!isArstarServerDeath(e)) rethrow;
+        _forgetServer();
+        if (yielded > 0 || restarted) {
+          throw const ArstarQwenException(arstarServerDiedMessage);
+        }
+        restarted = true;
+      }
+    }
+  }
+
+  Stream<String> _askWindowsOnce(
+    String prompt, {
+    Uint8List? imageBytes,
+  }) async* {
     await _ensureServer();
     final port = _serverPort!;
     final userContent = <Object?>[
@@ -447,4 +491,36 @@ class ArstarQwenException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// The one human sentence shown when the Windows sidecar
+/// dies mid-answer even after a fresh restart (v5.7.1,
+/// following the v5.2 duty-error pattern: plain words, no
+/// exception internals, and what to do next).
+const String arstarServerDiedMessage =
+    'Arstar\'s brain on this PC stopped while it was '
+    'answering, so that one did not finish. It has been shut '
+    'down clean — wait a few seconds and try again. If it '
+    'keeps happening, fully closing and reopening the app is '
+    'the next step.';
+
+/// True when [error] is the signature of the llama-server
+/// sidecar dying or being unreachable mid-ask: the
+/// connection closed, reset or refused while talking to
+/// localhost. The live v5.7 case was a dart:io
+/// `HttpException: Connection closed while receiving data`
+/// out of the streaming response; Dio wraps the same
+/// failures as connection errors. Timeouts are NOT death —
+/// a slow answer is not a dead server — and neither is an
+/// HTTP error response, which is the server talking.
+bool isArstarServerDeath(Object error) {
+  if (error is DioException && error.type == DioExceptionType.connectionError) {
+    return true;
+  }
+  final text = error.toString().toLowerCase();
+  return text.contains('connection closed') ||
+      text.contains('connection reset') ||
+      text.contains('connection refused') ||
+      text.contains('connection terminated') ||
+      text.contains('broken pipe');
 }
