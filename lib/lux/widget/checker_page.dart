@@ -67,8 +67,12 @@ class _CheckerPageState extends State<CheckerPage> {
   }
 
   Future<void> _pickAndCheck() async {
+    // v5.7.1: an explicit extension list, not the picker's
+    // generic image type — that type only surfaced PNGs on
+    // Windows, hiding the JPEGs phone cameras produce.
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
+      type: FileType.custom,
+      allowedExtensions: arstarPhotoExtensions,
       withData: true,
     );
     final bytes = result?.files.single.bytes;

@@ -27,6 +27,14 @@ class WhatsNewEntry {
 /// The changelog, newest first.
 const List<WhatsNewEntry> whatsNewChangelog = [
   WhatsNewEntry(
+    version: '21.3.9',
+    title: 'Checker fixes: every photo works now',
+    points: [
+      'The Penis Checker\'s photo picker only showed PNG files, so the JPEG photos every phone camera makes were invisible. Fixed: the picker now offers JPEG, PNG, WebP and the other common photo types — in the Checker, and in Arstar\'s chat too.',
+      'A full-size photo could knock Arstar\'s brain over on PC, mid-answer. Photos are now shrunk to a size she can handle before she ever sees them, and if her brain does stop, the app restarts it fresh and tells you in plain words instead of dumping a raw error.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '21.3.8',
     title: 'One brain, and the Penis Checker is here',
     points: [

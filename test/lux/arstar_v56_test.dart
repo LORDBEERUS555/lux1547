@@ -115,17 +115,24 @@ void main() {
     test('entries since an unknown old version are just the newest', () {
       final entries = whatsNewEntriesSince('21.3.5');
       expect(entries, hasLength(1));
-      expect(entries.single.version, '21.3.8');
+      expect(entries.single.version, '21.3.9');
     });
 
     test('entries since the current version are empty', () {
-      expect(whatsNewEntriesSince('21.3.8'), isEmpty);
+      expect(whatsNewEntriesSince('21.3.9'), isEmpty);
     });
 
-    test('entries since v5.6 are just the v5.7 entry', () {
-      final entries = whatsNewEntriesSince('21.3.7');
+    test('entries since v5.7 are just the v5.7.1 entry', () {
+      final entries = whatsNewEntriesSince('21.3.8');
       expect(entries, hasLength(1));
-      expect(entries.single.version, '21.3.8');
+      expect(entries.single.version, '21.3.9');
+    });
+
+    test('entries since v5.6 are the v5.7.1 and v5.7 entries', () {
+      final entries = whatsNewEntriesSince('21.3.7');
+      expect(entries, hasLength(2));
+      expect(entries.first.version, '21.3.9');
+      expect(entries.last.version, '21.3.8');
     });
 
     test('the credits name the real projects', () {

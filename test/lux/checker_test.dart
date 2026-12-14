@@ -222,13 +222,20 @@ void main() {
       expect(speed.describe().toLowerCase(), isNot(contains('gemma')));
     });
 
-    test("What's New leads with the v5.7 entry", () {
+    test("What's New leads with the v5.7.1 entry", () {
       final entry = whatsNewChangelog.first;
-      expect(entry.version, '21.3.8');
+      expect(entry.version, '21.3.9');
       final text = entry.points.join(' ');
-      expect(text, contains('Penis Checker'));
-      expect(text, contains('Gemma is removed'));
-      expect(text, contains('never syncs'));
+      expect(text, contains('JPEG'));
+      expect(text, contains('PNG'));
+      expect(text, contains('shrunk'));
+      // The v5.7 entry it fixes is still right behind it.
+      final v57 = whatsNewChangelog[1];
+      expect(v57.version, '21.3.8');
+      final v57Text = v57.points.join(' ');
+      expect(v57Text, contains('Penis Checker'));
+      expect(v57Text, contains('Gemma is removed'));
+      expect(v57Text, contains('never syncs'));
       expect(whatsNewCredits.join(' ').toLowerCase(), isNot(contains('gemma')));
     });
   });

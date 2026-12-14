@@ -665,8 +665,11 @@ class _ArstarPageState extends State<ArstarPage> {
   }
 
   Future<void> _pickImage() async {
+    // v5.7.1: same explicit extension list as the Checker —
+    // the generic image type hid JPEGs on Windows.
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
+      type: FileType.custom,
+      allowedExtensions: arstarPhotoExtensions,
       withData: true,
     );
     final bytes = result?.files.single.bytes;
