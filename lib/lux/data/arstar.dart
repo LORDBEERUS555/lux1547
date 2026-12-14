@@ -9,42 +9,16 @@ import 'package:e1547/lux/data/arstar_memory.dart';
 /// model is only the judgment. Everything in this file is exact,
 /// deterministic app-side work — taste profiles, shortlists,
 /// heuristics, prompt building and answer parsing. The model
-/// (Gemma 3n E2B, run by `arstar_service.dart`) only ever sees a
+/// (Qwen3-VL 4B, run by `arstar_service.dart`) only ever sees a
 /// shortlist the app built, and its free-text answers are parsed
 /// back into ids the app can act on. Nothing here needs the model,
 /// so all of it is unit-testable without one.
-
-/// The model Arstar runs: Google's Gemma 3n E2B (instruction tuned,
-/// int4). It is NOT bundled into the APK — at ~3.1 GB it would blow
-/// past the 2 GB GitHub release asset limit and make every app
-/// update a 3 GB download. Instead Arstar downloads it once, on
-/// first setup, from Google's own Hugging Face repos, and runs it
-/// fully on-device afterwards.
-abstract final class ArstarModel {
-  static const String displayName = 'Gemma 3n E2B';
-  static const String sizeLabel = '3.1 GB';
-
-  /// Mobile build (Android/iOS): MediaPipe `.task`.
-  static const String mobileUrl =
-      'https://huggingface.co/google/gemma-3n-E2B-it-litert-preview'
-      '/resolve/main/gemma-3n-E2B-it-int4.task';
-  static const String mobileFilename = 'gemma-3n-E2B-it-int4.task';
-
-  /// Desktop build (Windows/macOS/Linux): LiteRT-LM `.litertlm` —
-  /// the same model, in the format the desktop engine loads.
-  static const String desktopUrl =
-      'https://huggingface.co/google/gemma-3n-E2B-it-litert-lm'
-      '/resolve/main/gemma-3n-E2B-it-int4.litertlm';
-  static const String desktopFilename = 'gemma-3n-E2B-it-int4.litertlm';
-
-  /// Where the user accepts Google's Gemma licence (one click,
-  /// free) before Hugging Face will let their token download.
-  static const String licenceUrl =
-      'https://huggingface.co/google/gemma-3n-E2B-it-litert-preview';
-
-  /// Where the user creates a free Hugging Face read token.
-  static const String tokenUrl = 'https://huggingface.co/settings/tokens';
-}
+///
+/// The model is NOT bundled into the APK — at ~3.0 GB it would
+/// blow past the 2 GB GitHub release asset limit and make every
+/// app update a 3 GB download. Instead Arstar downloads it once,
+/// on first setup, from its Hugging Face repo, and runs it fully
+/// on-device afterwards.
 
 /// One post reduced to the facts Arstar's app-side brain needs.
 /// Built from the app's real `Post` objects by the service layer,
@@ -198,22 +172,34 @@ String describePost(TastePost post) {
 /// The persona + house rules handed to the model at the start of
 /// every Arstar chat. Kept short: a small model spends its context
 /// best on the user's data, not on ceremony.
+///
+/// Lux1547 v5.7: the honesty rule is stated as a first-answer
+/// rule. In the v5.6 trial the model still agreed to "browse"
+/// twice before answering honestly on the third ask, so the
+/// persona now names the exact failure — agreeing first, asking
+/// for a moment, claiming to be looking — and forbids it: the
+/// honest answer is the FIRST answer, not the corrected one.
 const String arstarPersona =
     'You are Arstar, a small friendly art helper living inside the '
     'Lux1547 app. You help one user browse their art collection. '
     'Answer briefly and warmly, in plain words. When you are given '
     'a numbered list of posts, judge only those posts. Never invent '
-    'posts, artists or tags that were not given to you. Never claim '
-    'abilities you do not have: you cannot browse the web, search '
-    'e621, or fetch anything — if you cannot do something, say so '
-    'plainly instead of pretending.';
+    'posts, artists or tags that were not given to you. You cannot '
+    'browse the web, search e621 or e926, open pages, or fetch '
+    'anything — you have no way to look posts up. If you are asked '
+    'to browse, search, look something up or fetch anything, your '
+    'first and only answer is that you cannot do that, said plainly '
+    'in your first sentence. Never agree first, never say "give me '
+    'a moment", "let me look", "I\'ll browse" or anything like '
+    'them, and never claim you already looked. Point to the app\'s '
+    'own search and filters, or to your buttons, instead.';
 
-/// Lux1547 v5.6: Arstar's trial brain — Huihui-Qwen3-VL-4B
-/// (abliterated), as GGUF files packed by mradermacher. Unlike
-/// Gemma, the repo is ungated: no Hugging Face token and no
-/// licence click-through, so the download is a plain fetch of
-/// two files, each pinned here by size and SHA-256 (community
-/// repos can be re-uploaded; the pins are the trust).
+/// Lux1547 v5.7: Arstar's brain — Huihui-Qwen3-VL-4B
+/// (abliterated), as GGUF files packed by mradermacher. The repo
+/// is ungated: no Hugging Face token and no licence
+/// click-through, so the download is a plain fetch of two files,
+/// each pinned here by size and SHA-256 (community repos can be
+/// re-uploaded; the pins are the trust).
 abstract final class ArstarQwenModel {
   static const String displayName = 'Qwen3-VL 4B';
   static const String sizeLabel = '3.0 GB';
@@ -250,8 +236,8 @@ abstract final class ArstarQwenModel {
 }
 
 /// Lux1547 v5.6: one Arstar speed measurement — the trial's
-/// yardstick. Recorded by the service after every reply and
-/// shown on the Arstar page so the numbers can be read back.
+/// yardstick, kept in v5.7 as a plain health line. Recorded by
+/// the service after every reply and shown on the Arstar page.
 class ArstarSpeed {
   const ArstarSpeed({
     required this.engine,
@@ -277,7 +263,7 @@ class ArstarSpeed {
     final at = decoded['at'];
     if (tps is! num || ttft is! int || tokens is! int) return null;
     return ArstarSpeed(
-      engine: engine is String ? engine : 'gemma',
+      engine: engine is String ? engine : 'qwen',
       tokensPerSecond: tps.toDouble(),
       timeToFirstTokenMs: ttft,
       tokens: tokens,
@@ -301,13 +287,15 @@ class ArstarSpeed {
     'at': at.toIso8601String(),
   });
 
-  /// The trial's hard floor: ~5 tok/s and ≤10 s to first token.
+  /// The v5.6 trial's hard floor: ~5 tok/s and ≤10 s to first
+  /// token. Qwen cleared it by a wide margin on Mal's PC
+  /// (43.6 tok/s, 1.4 s) before becoming the only engine.
   bool get passesFloor => tokensPerSecond >= 5 && timeToFirstTokenMs <= 10000;
 
   String describe() {
-    final name = engine == 'qwen' ? ArstarQwenModel.displayName : 'Gemma 3n';
     final seconds = (timeToFirstTokenMs / 1000).toStringAsFixed(1);
-    return 'Last reply · $name · ${tokensPerSecond.toStringAsFixed(1)} '
+    return 'Last reply · ${ArstarQwenModel.displayName} · '
+        '${tokensPerSecond.toStringAsFixed(1)} '
         'tok/s · first words in ${seconds}s';
   }
 }

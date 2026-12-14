@@ -113,26 +113,28 @@ void main() {
     });
 
     test('entries since an unknown old version are just the newest', () {
-      final entries = whatsNewEntriesSince('21.3.6');
+      final entries = whatsNewEntriesSince('21.3.5');
       expect(entries, hasLength(1));
-      expect(entries.single.version, '21.3.7');
+      expect(entries.single.version, '21.3.8');
     });
 
     test('entries since the current version are empty', () {
-      expect(whatsNewEntriesSince('21.3.7'), isEmpty);
+      expect(whatsNewEntriesSince('21.3.8'), isEmpty);
     });
 
-    test('the v5.6 entry and credits name the real projects', () {
-      final entry = whatsNewChangelog.first;
-      expect(entry.version, '21.3.7');
-      expect(entry.points.join(' '), contains('Qwen3-VL'));
+    test('entries since v5.6 are just the v5.7 entry', () {
+      final entries = whatsNewEntriesSince('21.3.7');
+      expect(entries, hasLength(1));
+      expect(entries.single.version, '21.3.8');
+    });
+
+    test('the credits name the real projects', () {
       final credits = whatsNewCredits.join(' ');
       expect(credits, contains('Clynamic'));
       expect(credits, contains('binaryfloof'));
       expect(credits, contains('huihui-ai'));
       expect(credits, contains('Qwen'));
       expect(credits, contains('llama.cpp'));
-      expect(credits, contains('Gemma'));
     });
   });
 
@@ -145,7 +147,8 @@ void main() {
       );
       expect(brief, contains('HONESTY ABOUT WHAT YOU CAN DO'));
       expect(brief, contains('cannot browse'));
-      expect(arstarPersona, contains('Never claim abilities'));
+      expect(arstarPersona, contains('cannot'));
+      expect(arstarPersona, contains('browse'));
     });
   });
 }

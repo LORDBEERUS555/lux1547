@@ -6,9 +6,10 @@ is the app, keep it together. Windows SmartScreen may warn once
 (the build is unsigned): "More info" → "Run anyway".
 
 Same app as the phone build: same account, same features.
-Arstar (the pencil button) works here too — it downloads the
-desktop build of the same Gemma 3n model (3.1 GB, one time) and
-runs it on this PC.
+Arstar (the pencil button) works here too — it downloads its
+Qwen3-VL model (3.0 GB, one time) plus a small local runner
+(llama-server) and runs it on this PC. Nothing you ask Arstar
+ever leaves the machine.
 
 Known differences from the phone build:
 - No background notifications: the hourly subscription checks

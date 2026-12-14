@@ -10,7 +10,9 @@ import 'package:llama_cpp_dart/llama_cpp_dart.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
-/// Lux1547 v5.6: Arstar's trial brain — the Qwen3-VL engine.
+/// Lux1547 v5.6: Arstar's brain — the Qwen3-VL engine.
+/// (v5.7: the trial is over; this is simply Arstar's engine,
+/// the only one. Gemma and its engine were removed.)
 ///
 /// Two runtimes, one model (see [ArstarQwenModel]):
 ///
@@ -94,8 +96,8 @@ class QwenArstarEngine {
   }) async {
     if (!isSupportedPlatform) {
       throw const ArstarQwenException(
-        'The Qwen trial brain runs on Android and Windows in '
-        'this build.',
+        'Arstar\'s brain runs on Android and Windows in this '
+        'build.',
       );
     }
     final parts = <({String url, String name, int size, String sha256})>[
@@ -213,8 +215,8 @@ class QwenArstarEngine {
     if (Platform.isWindows) return _askWindows(prompt, imageBytes: imageBytes);
     return Stream.error(
       const ArstarQwenException(
-        'The Qwen trial brain runs on Android and Windows in '
-        'this build.',
+        'Arstar\'s brain runs on Android and Windows in this '
+        'build.',
       ),
     );
   }

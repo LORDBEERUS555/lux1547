@@ -27,6 +27,15 @@ class WhatsNewEntry {
 /// The changelog, newest first.
 const List<WhatsNewEntry> whatsNewChangelog = [
   WhatsNewEntry(
+    version: '21.3.8',
+    title: 'One brain, and the Penis Checker is here',
+    points: [
+      'Arstar has one brain now: Qwen3-VL, the one from the trial. It won — fast and plain-spoken — so it is simply Arstar now, no flipping. Gemma is removed entirely: its engine, its licence-and-token download, all of it. If the old Gemma model file was still on this device, the app deletes it and you get that space (about 3 GB) back. Arstar\'s memories and your conversation never lived in either brain, and they carry over untouched.',
+      'New: the Penis Checker, in Arstar\'s buttons. Show her a photo and she reads your state — soft, halfway, good and hard, or leaking — then the app deals you a library of art in the same state: your favourites first, topped up with fresh finds, picked for your taste. Grid, tap-to-open, and a slideshow. The photo is deleted the moment the read finishes, and your check history stays on this device only — it never syncs.',
+      'Arstar\'s honesty orders got sharper: if she cannot do something — browsing, searching, fetching posts — the honest answer is now her first answer, not something she arrives at after pretending.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '21.3.7',
     title: 'Arstar can try a new brain',
     points: [
@@ -44,9 +53,8 @@ const List<WhatsNewEntry> whatsNewChangelog = [
 /// team, with binaryfloof as the developer named in the app.
 const List<String> whatsNewCredits = [
   'Lux1547 is a rebrand of e1547, the open-source e621 client by the Clynamic team (lead developer: binaryfloof), GPL-3.0. Most of this app is their work.',
-  'Qwen3-VL is by the Qwen team at Alibaba. The filter-free trial weights are by huihui-ai, converted to GGUF by mradermacher.',
-  'The trial brain runs on llama.cpp by Georgi Gerganov and contributors — through llama_cpp_dart by netdur on Android, and through llama.cpp\'s own llama-server on PC.',
-  'The default brain, Gemma 3n, is by Google.',
+  'Qwen3-VL is by the Qwen team at Alibaba. The filter-free weights Arstar runs are by huihui-ai, converted to GGUF by mradermacher.',
+  'Arstar runs on llama.cpp by Georgi Gerganov and contributors — through llama_cpp_dart by netdur on Android, and through llama.cpp\'s own llama-server on PC.',
 ];
 
 /// Whether the What's New dialog should appear: only when the

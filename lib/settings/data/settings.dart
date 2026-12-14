@@ -295,15 +295,11 @@ class Settings extends NotifiedSettings {
     initialValue: true,
   );
 
-  // Lux1547 v5: Arstar, the on-device AI helper. The user's own
-  // Hugging Face read token (needed once to download the Gemma 3n
-  // model, which Google gates behind its licence). The model runs
-  // fully on-device afterwards; the token is never used for
-  // anything else.
-  late final ValueNotifier<String> arstarToken = createSetting(
-    key: 'arstarToken',
-    initialValue: '',
-  );
+  // Lux1547 v5: Arstar, the on-device AI helper.
+  // (v5.7 removed the Hugging Face token setting along with the
+  // Gemma engine it served: Arstar's one brain, Qwen3-VL,
+  // downloads from an ungated repo and needs no token. A token
+  // stored by an older build is simply never read again.)
 
   // Lux1547 v5.1: Arstar's memory, all stored on-device as JSON:
   // the one persistent conversation thread (rolling summary plus
@@ -330,13 +326,15 @@ class Settings extends NotifiedSettings {
     initialValue: '',
   );
 
-  // Lux1547 v5.6: which brain Arstar runs — 'gemma' (the
-  // original, still the default) or 'qwen' (the Qwen3-VL trial
-  // engine). Device-local on purpose: the two engines do not
-  // exist on every platform, so this never rides Lux Sync.
-  late final ValueNotifier<String> arstarEngine = createSetting(
-    key: 'arstarEngine',
-    initialValue: 'gemma',
+  // Lux1547 v5.7: the Penis Checker's history (date + state +
+  // note per check, as JSON). LOCAL-ONLY, NEVER SYNCED: this
+  // key is deliberately absent from Lux Sync's setting list in
+  // sync_service.dart, whose header names it among the things
+  // that never leave the device. The check photos themselves
+  // are never stored anywhere.
+  late final ValueNotifier<String> arstarCheckerHistory = createSetting(
+    key: 'arstarCheckerHistory',
+    initialValue: '',
   );
   // Lux1547 v5.6: the last Arstar speed measurement, as JSON
   // ({engine, tps, ttftMs, tokens, at}) — the trial's speed
