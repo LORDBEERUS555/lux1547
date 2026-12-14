@@ -4,24 +4,24 @@ import 'dart:typed_data';
 import 'package:e1547/lux/data/arstar.dart';
 import 'package:e1547/lux/data/arstar_qwen.dart';
 import 'package:e1547/settings/settings.dart';
-import 'package:flutter_edge_ai/flutter_edge_ai.dart';
-import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
-import 'package:flutter_edge_ai_mediapipe/flutter_edge_ai_mediapipe.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
-/// Lux1547 v5: the bridge between Arstar's app-side brain
-/// (`arstar.dart`) and the real on-device model: Google's Gemma 3n
-/// E2B, run locally by the LiteRT / MediaPipe engines. No cloud, no
-/// API keys to any AI service — the only network Arstar ever uses
-/// is the one-time model download from Google's Hugging Face repos.
+/// Lux1547 v5.7: the bridge between Arstar's app-side brain
+/// (`arstar.dart`) and the one real on-device model: Qwen3-VL
+/// 4B, run locally by llama.cpp (`arstar_qwen.dart`). No cloud,
+/// no API keys to any AI service — the only network Arstar ever
+/// uses is the one-time model download from Hugging Face.
 ///
-/// Mobile loads the MediaPipe `.task` build; desktop loads the
-/// LiteRT-LM `.litertlm` build of the same model.
-///
-/// Lux1547 v5.6: a second brain lives behind this same service —
-/// the Qwen3-VL trial engine (`arstar_qwen.dart`). The settings
-/// value `arstarEngine` picks which one answers; everything
-/// above this class (brief, memory, duties) is unchanged, and
-/// both engines read the same memory store.
+/// Gemma is gone. It was Arstar's first brain (LiteRT/MediaPipe)
+/// and the v5.6 trial's fallback; Mal ran the trial, Qwen
+/// cleared every gate that mattered, and he ruled the swap
+/// permanent. The Gemma engine code, its gated download and its
+/// token are all removed. Arstar's memory, thread and brief live
+/// in the app settings store, not in any model, and carried
+/// over untouched. The service's cleanup deletes the old
+/// ~3.1 GB Gemma model file when it finds it in app storage,
+/// so the space comes back.
 class ArstarException implements Exception {
   const ArstarException(this.message);
 
@@ -38,166 +38,110 @@ class ArstarService {
 
   final QwenArstarEngine _qwen = QwenArstarEngine();
 
-  InferenceChat? _chat;
-  bool _initialized = false;
+  /// The two filenames the removed Gemma engine downloaded its
+  /// model under (mobile `.task`, desktop `.litertlm`).
+  static const List<String> legacyGemmaFilenames = [
+    'gemma-3n-E2B-it-int4.task',
+    'gemma-3n-E2B-it-int4.litertlm',
+  ];
 
-  /// True when the trial Qwen engine is the selected brain.
-  bool get qwenSelected => settings.arstarEngine.value == 'qwen';
-
-  /// Stops the Qwen runtimes (the Windows sidecar process, the
-  /// Android model). Called when the user switches back to
-  /// Gemma or deletes the Qwen model.
-  Future<void> shutdownQwen() => _qwen.shutdown();
-
-  static bool get _isMobile => Platform.isAndroid || Platform.isIOS;
-
-  String get modelFilename =>
-      _isMobile ? ArstarModel.mobileFilename : ArstarModel.desktopFilename;
-
-  String get _modelUrl =>
-      _isMobile ? ArstarModel.mobileUrl : ArstarModel.desktopUrl;
-
-  ModelFileType get _fileType =>
-      _isMobile ? ModelFileType.task : ModelFileType.litertlm;
-
-  bool get hasToken => settings.arstarToken.value.trim().isNotEmpty;
-
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
-    await FlutterEdgeAi.initialize(
-      inferenceEngines: const [MediaPipeEngine(), LiteRtLmEngine()],
-    );
-    _initialized = true;
+  /// Deletes a leftover Gemma model file from app storage, if
+  /// one is there. Best-effort by design: the old engine kept
+  /// its model inside the app's own support/documents folders,
+  /// so those are scanned (a few levels deep) for the two known
+  /// filenames. Anything else is left exactly where it is, and
+  /// every failure is swallowed — cleanup must never break
+  /// Arstar. Returns the number of files deleted.
+  Future<int> cleanupLegacyGemma() async {
+    var deleted = 0;
+    try {
+      final roots = <Directory>[];
+      try {
+        roots.add(await getApplicationSupportDirectory());
+      } on Object {
+        // A missing root just narrows the scan.
+      }
+      try {
+        roots.add(await getApplicationDocumentsDirectory());
+      } on Object {
+        // Same as above.
+      }
+      for (final root in roots) {
+        deleted += await _deleteLegacyGemmaIn(root, depth: 0);
+      }
+    } on Object {
+      // Best-effort; see the doc comment.
+    }
+    return deleted;
   }
 
-  Future<bool> isInstalled() async {
-    if (qwenSelected) return _qwen.isInstalled();
-    await _ensureInitialized();
-    return FlutterEdgeAi.isModelInstalled(modelFilename);
+  Future<int> _deleteLegacyGemmaIn(Directory dir, {required int depth}) async {
+    if (depth > 4 || !dir.existsSync()) return 0;
+    var deleted = 0;
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is File) {
+          if (legacyGemmaFilenames.contains(path.basename(entity.path))) {
+            try {
+              await entity.delete();
+              deleted++;
+            } on Object {
+              // Locked or already gone; leave it.
+            }
+          }
+        } else if (entity is Directory) {
+          deleted += await _deleteLegacyGemmaIn(entity, depth: depth + 1);
+        }
+      }
+    } on Object {
+      // An unreadable folder is skipped, not fatal.
+    }
+    return deleted;
   }
 
-  /// Downloads the selected engine's model. Gemma's comes from
-  /// Google's Hugging Face repo and needs the user's own read
-  /// token because Google gates it behind its Gemma licence —
-  /// see [ArstarModel.licenceUrl]. Qwen's repo is ungated.
+  /// Stops the Qwen runtime (the Windows sidecar process, the
+  /// Android model). Called when the model is deleted.
+  Future<void> shutdown() => _qwen.shutdown();
+
+  Future<bool> isInstalled() => _qwen.isInstalled();
+
+  /// Downloads the model from its Hugging Face repo. The repo
+  /// is ungated — no token, no licence click-through.
   Future<void> download({
     required void Function(int percent) onProgress,
   }) async {
-    if (qwenSelected) {
-      try {
-        await _qwen.download(onProgress: onProgress);
-      } on ArstarQwenException catch (e) {
-        throw ArstarException(e.message);
-      }
-      return;
-    }
-    await _ensureInitialized();
-    final token = settings.arstarToken.value.trim();
     try {
-      await FlutterEdgeAi.installModel(
-            modelType: ModelType.gemmaIt,
-            fileType: _fileType,
-          )
-          .fromNetwork(_modelUrl, token: token.isEmpty ? null : token)
-          .withProgress(onProgress)
-          .install();
-    } on DownloadException catch (e) {
-      throw ArstarException(_friendlyDownloadError(e.error));
+      await _qwen.download(onProgress: onProgress);
+    } on ArstarQwenException catch (e) {
+      throw ArstarException(e.message);
     }
-    _chat = null;
   }
 
-  Future<void> deleteModel() async {
-    if (qwenSelected) {
-      await _qwen.deleteModel();
-      return;
-    }
-    await _ensureInitialized();
-    await FlutterEdgeAi.uninstallModel(modelFilename);
-    _chat = null;
-  }
+  Future<void> deleteModel() => _qwen.deleteModel();
 
-  String _friendlyDownloadError(DownloadError error) => switch (error) {
-    UnauthorizedError() || ForbiddenError() =>
-      'Hugging Face refused the download. The model is gated by '
-          'Google: open the model page once, accept the Gemma '
-          'licence, and check the token is a valid read token.',
-    NotFoundError() => 'The model file could not be found.',
-    RateLimitedError() =>
-      'Hugging Face is rate-limiting downloads. Wait a few minutes '
-          'and try again.',
-    NetworkError() =>
-      'The download failed — check the connection and try again. '
-          'It is a ${ArstarModel.sizeLabel} file; Wi-Fi is best.',
-    _ => 'The download failed. Try again in a little while.',
-  };
-
-  Future<InferenceChat> _ensureChat() async {
-    if (_chat != null) return _chat!;
-    await _ensureInitialized();
-    InferenceModel model;
-    try {
-      model = await FlutterEdgeAi.getActiveModel(
-        maxTokens: 4096,
-        preferredBackend: PreferredBackend.gpu,
-        supportImage: true,
-        maxNumImages: 4,
-        supportAudio: false,
-      );
-    } on Object {
-      // Some devices refuse the GPU backend; the CPU path is
-      // slower but honest.
-      model = await FlutterEdgeAi.getActiveModel(
-        maxTokens: 4096,
-        preferredBackend: PreferredBackend.cpu,
-        supportImage: true,
-        maxNumImages: 4,
-        supportAudio: false,
-      );
-    }
-    _chat = await model.openChat(
-      temperature: 1,
-      topK: 64,
-      topP: 0.95,
-      supportImage: true,
-      supportAudio: false,
-      modelType: ModelType.gemmaIt,
-      systemInstruction: arstarPersona,
-    );
-    return _chat!;
-  }
-
-  /// Starts a fresh conversation (the model forgets the chat so
-  /// far). The loaded model itself stays in memory.
-  Future<void> newChat() async {
-    _chat = null;
-  }
+  /// Starts a fresh conversation. Continuity lives in the app's
+  /// store, never in engine state, so there is nothing to reset
+  /// here — the method stays because the chat page calls it.
+  Future<void> newChat() async {}
 
   /// Lux1547 v5.1: one turn of the persistent conversation. The
-  /// engine chat is reset first, so the composed brief (memory
-  /// lines + summary + recent thread, built app-side by
-  /// `buildArstarBrief`) is the model's whole context — exactly
-  /// the same context whether the app was restarted or not.
-  /// Continuity lives in the app's store, never in engine state.
-  Stream<String> askConversation(String brief, {Uint8List? imageBytes}) async* {
-    _chat = null;
-    yield* ask(brief, imageBytes: imageBytes);
-  }
+  /// composed brief (memory lines + summary + recent thread,
+  /// built app-side by `buildArstarBrief`) is the model's whole
+  /// context — exactly the same context whether the app was
+  /// restarted or not.
+  Stream<String> askConversation(String brief, {Uint8List? imageBytes}) =>
+      ask(brief, imageBytes: imageBytes);
 
-  /// Asks the selected engine something and streams the answer
-  /// back token by token. [imageBytes] attaches a picture the
-  /// model can look at. Every finished reply records its speed
-  /// (see [ArstarSpeed]) — the v5.6 trial runs on those numbers.
+  /// Asks Arstar something and streams the answer back token by
+  /// token. [imageBytes] attaches a picture the model can look
+  /// at. Every finished reply records its speed (see
+  /// [ArstarSpeed]), shown on the Arstar page.
   Stream<String> ask(String prompt, {Uint8List? imageBytes}) async* {
-    final engineName = qwenSelected ? 'qwen' : 'gemma';
     final stopwatch = Stopwatch()..start();
     int? firstTokenMs;
     var chunks = 0;
-    final source = qwenSelected
-        ? _qwen.ask(prompt, imageBytes: imageBytes)
-        : _askGemma(prompt, imageBytes: imageBytes);
     try {
-      await for (final token in source) {
+      await for (final token in _qwen.ask(prompt, imageBytes: imageBytes)) {
         firstTokenMs ??= stopwatch.elapsedMilliseconds;
         chunks++;
         yield token;
@@ -206,17 +150,15 @@ class ArstarService {
       throw ArstarException(e.message);
     }
     stopwatch.stop();
-    final tokens = qwenSelected && _qwen.lastTokenCount > 0
-        ? _qwen.lastTokenCount
-        : chunks;
+    final tokens = _qwen.lastTokenCount > 0 ? _qwen.lastTokenCount : chunks;
     if (tokens > 0 && firstTokenMs != null) {
       final generationMs = stopwatch.elapsedMilliseconds - firstTokenMs;
-      final serverTps = qwenSelected ? _qwen.lastServerTps : null;
       final tps =
-          serverTps ?? (generationMs > 0 ? tokens * 1000 / generationMs : 0.0);
+          _qwen.lastServerTps ??
+          (generationMs > 0 ? tokens * 1000 / generationMs : 0.0);
       if (tps > 0) {
         settings.arstarLastSpeed.value = ArstarSpeed(
-          engine: engineName,
+          engine: 'qwen',
           tokensPerSecond: tps,
           timeToFirstTokenMs: firstTokenMs,
           tokens: tokens,
@@ -226,24 +168,9 @@ class ArstarService {
     }
   }
 
-  Stream<String> _askGemma(String prompt, {Uint8List? imageBytes}) async* {
-    final chat = await _ensureChat();
-    if (imageBytes != null) {
-      await chat.addQueryChunk(
-        Message.withImage(text: prompt, imageBytes: imageBytes, isUser: true),
-      );
-    } else {
-      await chat.addQueryChunk(Message.text(text: prompt, isUser: true));
-    }
-    await for (final response in chat.generateChatResponseAsync()) {
-      if (response is TextResponse && response.token.isNotEmpty) {
-        yield response.token;
-      }
-    }
-  }
-
-  /// One-shot question with the full answer collected. Used by the
-  /// duty actions, which need the whole reply to parse.
+  /// One-shot question with the full answer collected. Used by
+  /// the duty actions and the Penis Checker, which need the
+  /// whole reply to parse.
   Future<String> askOnce(String prompt, {Uint8List? imageBytes}) async {
     final buffer = StringBuffer();
     await for (final token in ask(prompt, imageBytes: imageBytes)) {

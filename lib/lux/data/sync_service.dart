@@ -31,8 +31,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// and device-local state — the app PIN, the Arstar/HuggingFace
 /// and rule34 API keys, download paths, caches, watermarks and
 /// the weather disguise cache stay on the device they were set
-/// on. The sync file itself lives in Drive's private app-data
-/// folder; the app can see nothing else in the user's Drive.
+/// on. The Penis Checker's history (`arstarCheckerHistory`)
+/// never syncs either: it is deliberately not in the setting
+/// list below, and a test guards that. The sync file itself
+/// lives in Drive's private app-data folder; the app can see
+/// nothing else in the user's Drive.
 ///
 /// Sync runs on launch and a few seconds after any synced
 /// value changes. When Drive cannot be reached, nothing breaks:

@@ -4,6 +4,7 @@ export 'arstar_memory_page.dart';
 export 'arstar_page.dart';
 export 'battles_page.dart';
 export 'bundles.dart';
+export 'checker_page.dart';
 export 'colour_scope.dart';
 export 'cum_button.dart';
 export 'doctor_page.dart';
