@@ -18,6 +18,13 @@ import 'package:image/image.dart' as img;
 /// now shrinks every photo before the model call, and
 /// [isArstarServerDeath] recognises a dead sidecar so the
 /// engine can restart it and answer in plain words.
+///
+/// v5.7.2: the shrink was not the whole cure — a shrunken
+/// photo still killed the sidecar, while text chat ran
+/// fine. The last group pins the escalation rule that
+/// moves the picture reader to the CPU after a vision
+/// death, and the evidence-keeping constants (the sidecar
+/// log's filename, the server-side image token bound).
 
 /// A noisy photo-like image: random pixels, so the encoded
 /// bytes are genuinely large like a real camera photo's.
@@ -55,12 +62,16 @@ void main() {
   });
 
   group('prepareArstarPhoto (bug 2: shrink before the model)', () {
+    test('the cap is 768 (v5.7.2 tightened it from 1024)', () {
+      expect(arstarPhotoMaxEdge, 768);
+    });
+
     test('the live case: a 2048x1536 PNG comes back model-sized', () {
       final photo = noisyPng(2048, 1536);
       final prepared = prepareArstarPhoto(photo);
       final decoded = img.decodeImage(prepared)!;
       expect(decoded.width, arstarPhotoMaxEdge);
-      expect(decoded.height, 768);
+      expect(decoded.height, 576);
       // Re-encoded as JPEG (the FF D8 magic), and far smaller
       // than the full-size original that killed the server.
       expect(prepared[0], 0xFF);
@@ -72,7 +83,7 @@ void main() {
       final photo = img.encodePng(img.Image(width: 1000, height: 3000));
       final decoded = img.decodeImage(prepareArstarPhoto(photo))!;
       expect(decoded.height, arstarPhotoMaxEdge);
-      expect(decoded.width, inInclusiveRange(340, 342));
+      expect(decoded.width, inInclusiveRange(255, 257));
     });
 
     test('a photo already small enough passes through untouched', () {
@@ -141,6 +152,57 @@ void main() {
       expect(arstarServerDiedMessage, isNot(contains('HttpException')));
       expect(arstarServerDiedMessage, isNot(contains('127.0.0.1')));
       expect(arstarServerDiedMessage.toLowerCase(), contains('try again'));
+    });
+  });
+
+  group('v5.7.2: the picture reader moves to the CPU', () {
+    // The live record behind the rule: on Mal's PC, text
+    // chat ran fine while every vision call killed the
+    // sidecar — at full size in v5.7, and at the shrunken
+    // 1024-edge size in v5.7.1. A death on a photo ask
+    // indicts the GPU picture reader; a text death does
+    // not, and once the reader is on the CPU there is
+    // nothing further to escalate.
+    test('a death on a photo ask escalates the projector', () {
+      expect(
+        arstarDeathEscalatesProjector(
+          hadImage: true,
+          alreadyCpuProjector: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a death on a text ask does not', () {
+      expect(
+        arstarDeathEscalatesProjector(
+          hadImage: false,
+          alreadyCpuProjector: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('an already-CPU projector stays where it is', () {
+      expect(
+        arstarDeathEscalatesProjector(
+          hadImage: true,
+          alreadyCpuProjector: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('the sidecar log has a stable filename', () {
+      expect(arstarServerLogFilename, 'llama-server.log');
+    });
+
+    test('the server-side image token bound is a real bound', () {
+      // Above what a 768-edge photo tokenises to (~730), so
+      // it never clips a legitimate read; finite, so no
+      // image can blow the encode up unbounded.
+      expect(arstarImageMaxTokens, greaterThan(730));
+      expect(arstarImageMaxTokens, lessThan(4096));
     });
   });
 }

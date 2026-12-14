@@ -137,7 +137,16 @@ class ArstarService {
   /// token. [imageBytes] attaches a picture the model can look
   /// at. Every finished reply records its speed (see
   /// [ArstarSpeed]), shown on the Arstar page.
-  Stream<String> ask(String prompt, {Uint8List? imageBytes}) async* {
+  ///
+  /// [retryWholeAnswer] is passed through to the engine for
+  /// single-shot callers (see [askOnce]): a mid-answer
+  /// sidecar death re-asks the whole question once instead
+  /// of surfacing a partial answer.
+  Stream<String> ask(
+    String prompt, {
+    Uint8List? imageBytes,
+    bool retryWholeAnswer = false,
+  }) async* {
     // v5.7.1: every photo is shrunk to a model-safe size
     // before the engine ever sees it — a full-resolution
     // photo killed the Windows sidecar mid-answer in v5.7.
@@ -150,7 +159,11 @@ class ArstarService {
     int? firstTokenMs;
     var chunks = 0;
     try {
-      await for (final token in _qwen.ask(prompt, imageBytes: preparedImage)) {
+      await for (final token in _qwen.ask(
+        prompt,
+        imageBytes: preparedImage,
+        retryWholeAnswer: retryWholeAnswer,
+      )) {
         firstTokenMs ??= stopwatch.elapsedMilliseconds;
         chunks++;
         yield token;
@@ -179,10 +192,18 @@ class ArstarService {
 
   /// One-shot question with the full answer collected. Used by
   /// the duty actions and the Penis Checker, which need the
-  /// whole reply to parse.
+  /// whole reply to parse. v5.7.2: single-shot callers get
+  /// the engine's whole-read retry — if the Windows sidecar
+  /// dies mid-answer, the question is re-asked once from
+  /// scratch, so what lands here is a complete answer or
+  /// the human death sentence, never half a reply.
   Future<String> askOnce(String prompt, {Uint8List? imageBytes}) async {
     final buffer = StringBuffer();
-    await for (final token in ask(prompt, imageBytes: imageBytes)) {
+    await for (final token in ask(
+      prompt,
+      imageBytes: imageBytes,
+      retryWholeAnswer: true,
+    )) {
       buffer.write(token);
     }
     return buffer.toString().trim();

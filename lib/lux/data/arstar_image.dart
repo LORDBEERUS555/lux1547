@@ -32,10 +32,15 @@ const List<String> arstarPhotoExtensions = [
 ];
 
 /// The longest edge a photo handed to the model may have.
-/// Qwen3-VL reads a 1024-edge photo comfortably; a full-size
+/// Qwen3-VL reads a photo this size comfortably; a full-size
 /// phone photo is several times that and adds nothing the
-/// state read (or a chat look) can use.
-const int arstarPhotoMaxEdge = 1024;
+/// state read (or a chat look) can use. (v5.7.1 capped this
+/// at 1024; v5.7.2 tightened it to 768 as a defensive extra
+/// after a 1024-edge photo still killed the Windows sidecar
+/// — the real v5.7.2 fix is the CPU picture reader in
+/// `arstar_qwen.dart`, this just lightens every vision
+/// call's encode a little more.)
+const int arstarPhotoMaxEdge = 768;
 
 /// JPEG quality for a shrunk photo: visually faithful, and a
 /// fraction of the bytes of the original.

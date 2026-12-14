@@ -27,6 +27,15 @@ class WhatsNewEntry {
 /// The changelog, newest first.
 const List<WhatsNewEntry> whatsNewChangelog = [
   WhatsNewEntry(
+    version: '21.3.10',
+    title: 'Checker: photos read the gentle way on PC',
+    points: [
+      'On PC, showing Arstar a photo could still stop her brain mid-answer — her picture reader was leaning too hard on the graphics card. She reads pictures the gentle way now: the moment a photo read falters, the picture reader moves to the main processor, which is slower but steady.',
+      'If her brain does stop during a check or one of her duties, the app restarts it and does the whole read again from the top, instead of leaving you with half an answer.',
+      'Photos are shrunk a little smaller before she sees them, and the app now keeps a log of what her brain said last — so if it ever stops again, the reason is written down.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '21.3.9',
     title: 'Checker fixes: every photo works now',
     points: [

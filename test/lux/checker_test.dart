@@ -222,15 +222,23 @@ void main() {
       expect(speed.describe().toLowerCase(), isNot(contains('gemma')));
     });
 
-    test("What's New leads with the v5.7.1 entry", () {
+    test("What's New leads with the v5.7.2 entry", () {
       final entry = whatsNewChangelog.first;
-      expect(entry.version, '21.3.9');
+      expect(entry.version, '21.3.10');
       final text = entry.points.join(' ');
-      expect(text, contains('JPEG'));
-      expect(text, contains('PNG'));
-      expect(text, contains('shrunk'));
-      // The v5.7 entry it fixes is still right behind it.
-      final v57 = whatsNewChangelog[1];
+      expect(text, contains('gentle way'));
+      expect(text, contains('restarts it'));
+      expect(text, contains('whole read'));
+      expect(text, contains('log'));
+      // The v5.7.1 entry it follows on from is right behind it.
+      final v571 = whatsNewChangelog[1];
+      expect(v571.version, '21.3.9');
+      final v571Text = v571.points.join(' ');
+      expect(v571Text, contains('JPEG'));
+      expect(v571Text, contains('PNG'));
+      expect(v571Text, contains('shrunk'));
+      // And the v5.7 entry behind that.
+      final v57 = whatsNewChangelog[2];
       expect(v57.version, '21.3.8');
       final v57Text = v57.points.join(' ');
       expect(v57Text, contains('Penis Checker'));
