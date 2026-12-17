@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/weather/weather.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Lux1547 v2: the Weather disguise screen. A plain, working weather
 /// app for Fort St. James, BC — current conditions and a short
@@ -11,7 +14,9 @@ import 'package:flutter/material.dart';
 /// The real app is reached by tapping the four corners of the screen
 /// in order — top-left, top-right, bottom-right, bottom-left. A wrong
 /// tap resets the sequence silently; nothing on screen hints that a
-/// pattern exists.
+/// pattern exists. The only guide is the little bird resting in one
+/// corner: it sits at the next corner to tap and flutters over as
+/// the sequence advances. To anyone else it is scenery.
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({super.key, required this.onUnlock});
 
@@ -23,7 +28,14 @@ class WeatherScreen extends StatefulWidget {
 
 class _WeatherScreenState extends State<WeatherScreen> {
   static const List<int> _sequence = [0, 1, 2, 3];
+
+  /// A half-finished sequence forgives itself after this long, and
+  /// the bird quietly returns to the first corner.
+  static const Duration _abandonAfter = Duration(seconds: 6);
+
   int _progress = 0;
+  Timer? _resetTimer;
+  Timer? _refreshTimer;
 
   WeatherReport? _report;
   bool _loading = true;
@@ -32,6 +44,17 @@ class _WeatherScreenState extends State<WeatherScreen> {
   void initState() {
     super.initState();
     _load();
+    // The scene follows the real weather as it changes: re-fetch
+    // while the screen sits open so clouds, rain and light never go
+    // stale.
+    _refreshTimer = Timer.periodic(const Duration(minutes: 10), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -49,14 +72,36 @@ class _WeatherScreenState extends State<WeatherScreen> {
 
   void _cornerTap(int corner) {
     if (corner == _sequence[_progress]) {
+      // Only Mal can feel this: a faint tick confirms the tap landed
+      // and the bird moving confirms it was the right corner.
+      HapticFeedback.selectionClick();
       _progress += 1;
       if (_progress == _sequence.length) {
+        _resetTimer?.cancel();
         _progress = 0;
         widget.onUnlock();
+        return;
       }
     } else {
       _progress = corner == _sequence.first ? 1 : 0;
     }
+    setState(() {});
+    _resetTimer?.cancel();
+    if (_progress > 0) {
+      _resetTimer = Timer(_abandonAfter, () {
+        if (mounted) setState(() => _progress = 0);
+      });
+    }
+  }
+
+  /// Where the bird rests for the corner the sequence wants next.
+  (double, double) _birdOffset(Size size) {
+    const bird = 38.0;
+    const inset = 30.0;
+    final corner = _sequence[_progress];
+    final left = corner == 0 || corner == 3 ? inset : size.width - inset - bird;
+    final top = corner == 0 || corner == 1 ? inset : size.height - inset - bird;
+    return (left, top);
   }
 
   Widget _cornerZone(int corner, Alignment alignment) {
@@ -89,17 +134,31 @@ class _WeatherScreenState extends State<WeatherScreen> {
   @override
   Widget build(BuildContext context) {
     final report = _report;
+    final now = DateTime.now();
+    final isDay = report?.isDay ?? (now.hour >= 7 && now.hour < 19);
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF2F6DB3), Color(0xFF7FA8D0)],
+            colors: skyGradientColors(report?.code ?? 0, isDay),
           ),
         ),
         child: Stack(
           children: [
+            if (report != null)
+              Positioned.fill(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 900),
+                  child: WeatherScene(
+                    key: ValueKey((skyKindForCode(report.code), report.isDay)),
+                    code: report.code,
+                    isDay: report.isDay,
+                    windSpeed: report.windSpeed,
+                  ),
+                ),
+              ),
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -188,6 +247,17 @@ class _WeatherScreenState extends State<WeatherScreen> {
                   ],
                 ),
               ),
+            ),
+            // The tell: a little bird resting at the next corner the
+            // sequence wants. Scenery to anyone else; a guide to Mal.
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 550),
+              curve: Curves.easeInOut,
+              left: _birdOffset(MediaQuery.sizeOf(context)).$1,
+              top: _birdOffset(MediaQuery.sizeOf(context)).$2,
+              width: 38,
+              height: 38,
+              child: IgnorePointer(child: CornerBird(isDay: isDay)),
             ),
             _cornerZone(0, Alignment.topLeft),
             _cornerZone(1, Alignment.topRight),

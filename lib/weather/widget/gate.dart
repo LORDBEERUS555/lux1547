@@ -4,6 +4,27 @@ import 'package:e1547/shared/shared.dart';
 import 'package:e1547/weather/weather.dart';
 import 'package:flutter/material.dart';
 
+/// Whether this session entered through the Weather disguise. The
+/// lock screen reads it to present the weather-styled PIN pad (sky
+/// elements instead of dots) instead of the ordinary one, so the
+/// whole unlock flow stays in costume.
+class DisguiseSession extends InheritedWidget {
+  const DisguiseSession({
+    super.key,
+    required this.weatherEntry,
+    required super.child,
+  });
+
+  final bool weatherEntry;
+
+  static DisguiseSession? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DisguiseSession>();
+
+  @override
+  bool updateShouldNotify(DisguiseSession oldWidget) =>
+      weatherEntry != oldWidget.weatherEntry;
+}
+
 /// Lux1547 v2: the disguise gate. When the app was launched through
 /// the Weather launcher entry and the disguise setting is on, the
 /// weather screen covers the whole app until the hidden corner-tap
@@ -43,14 +64,20 @@ class _DisguiseGateState extends State<DisguiseGate> {
     if (disguised == null) {
       // Neutral splash while the entry point is checked: no logo, no
       // text, nothing that hints at what this app is.
-      return const Scaffold(
-        backgroundColor: Color(0xFF10131A),
-        body: SizedBox.expand(),
+      return const DisguiseSession(
+        weatherEntry: false,
+        child: Scaffold(
+          backgroundColor: Color(0xFF10131A),
+          body: SizedBox.expand(),
+        ),
       );
     }
     if (disguised && !_unlocked) {
-      return WeatherScreen(onUnlock: () => setState(() => _unlocked = true));
+      return DisguiseSession(
+        weatherEntry: true,
+        child: WeatherScreen(onUnlock: () => setState(() => _unlocked = true)),
+      );
     }
-    return widget.child;
+    return DisguiseSession(weatherEntry: disguised, child: widget.child);
   }
 }

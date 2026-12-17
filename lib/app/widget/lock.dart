@@ -3,6 +3,7 @@ import 'package:clock/clock.dart';
 import 'package:e1547/app/app.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/weather/weather.dart';
 import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
@@ -189,28 +190,62 @@ class _AppLockState extends State<AppLock> {
   Widget build(BuildContext context) {
     final String? message = _outcome?.words;
     if (widget.pin case final pin?) {
+      // Lux1547: a session that came in through the Weather disguise
+      // gets the weather-styled pad over the sky, so the unlock flow
+      // never breaks costume. Ordinary launches keep the plain pad.
+      final bool weatherEntry =
+          DisguiseSession.of(context)?.weatherEntry ?? false;
+      final WeatherReport? report = weatherEntry
+          ? WeatherReport.decode(context.read<Settings>().weatherCache.value)
+          : null;
+      final now = DateTime.now();
+      final bool isDay = report?.isDay ?? (now.hour >= 7 && now.hour < 19);
+      final int code = report?.code ?? 0;
+      final Widget entry = PinEntry(
+        title: 'Enter your PIN',
+        message: message,
+        weatherStyle: weatherEntry,
+        skyIcon: weatherEntry ? pinProgressIcon(code, isDay) : null,
+        extraKey: widget.fingerprint
+            ? weatherEntry
+                  ? SkyPinKey(
+                      surface: false,
+                      onTap: _ask,
+                      child: const Icon(
+                        Icons.fingerprint,
+                        semanticLabel: 'Fingerprint',
+                        color: Colors.white,
+                      ),
+                    )
+                  : PinKey(
+                      surface: false,
+                      onTap: _ask,
+                      child: Icon(
+                        Icons.fingerprint,
+                        semanticLabel: 'Fingerprint',
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    )
+            : null,
+        onEntered: (entered) {
+          if (entered != pin) return 'Wrong PIN. Try again.';
+          widget.onUnlock();
+          return null;
+        },
+      );
+      if (!weatherEntry) {
+        return Scaffold(body: SafeArea(child: entry));
+      }
       return Scaffold(
-        body: SafeArea(
-          child: PinEntry(
-            title: 'Enter your PIN',
-            message: message,
-            extraKey: widget.fingerprint
-                ? PinKey(
-                    surface: false,
-                    onTap: _ask,
-                    child: Icon(
-                      Icons.fingerprint,
-                      semanticLabel: 'Fingerprint',
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  )
-                : null,
-            onEntered: (entered) {
-              if (entered != pin) return 'Wrong PIN. Try again.';
-              widget.onUnlock();
-              return null;
-            },
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: skyGradientColors(code, isDay),
+            ),
           ),
+          child: SafeArea(child: entry),
         ),
       );
     }

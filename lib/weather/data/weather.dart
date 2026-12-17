@@ -41,6 +41,7 @@ class WeatherReport {
     required this.windSpeed,
     required this.days,
     required this.fetchedAt,
+    this.isDay = true,
   });
 
   final double temperature;
@@ -50,6 +51,10 @@ class WeatherReport {
   final List<WeatherDay> days;
   final DateTime fetchedAt;
 
+  /// Whether the sun was up when this report was fetched, straight
+  /// from Open-Meteo's `is_day`. Drives the disguise screen's sky.
+  final bool isDay;
+
   String encode() => jsonEncode({
     'temperature': temperature,
     'code': code,
@@ -57,6 +62,7 @@ class WeatherReport {
     'windSpeed': windSpeed,
     'days': days.map((e) => e.toJson()).toList(),
     'fetchedAt': fetchedAt.toIso8601String(),
+    'isDay': isDay,
   });
 
   // A factory cannot return null for an undecodable cache entry.
@@ -102,15 +108,96 @@ class WeatherReport {
         ),
       );
     }
+    final parsedFetchedAt = DateTime.parse(fetchedAt);
+    final storedIsDay = decoded['isDay'];
     return WeatherReport(
       temperature: temperature.toDouble(),
       code: code,
       humidity: humidity,
       windSpeed: windSpeed.toDouble(),
       days: parsedDays,
-      fetchedAt: DateTime.parse(fetchedAt),
+      fetchedAt: parsedFetchedAt,
+      // Caches written before is_day was stored fall back to a rough
+      // daylight guess from the fetch hour; the next fetch replaces it
+      // with the real value.
+      isDay: storedIsDay is bool
+          ? storedIsDay
+          : parsedFetchedAt.hour >= 7 && parsedFetchedAt.hour < 19,
     );
   }
+}
+
+/// The kind of sky a WMO weather code describes. The disguise
+/// screen's living scene is slaved to this: the scene only ever shows
+/// what the real reported condition is doing — clouds when it is
+/// cloudy, rain when it is raining, snow when it is snowing.
+enum SkyKind {
+  clear,
+  fewClouds,
+  overcast,
+  fog,
+  drizzle,
+  rain,
+  heavyRain,
+  snow,
+  thunder,
+}
+
+SkyKind skyKindForCode(int code) => switch (code) {
+  0 => SkyKind.clear,
+  1 || 2 => SkyKind.fewClouds,
+  3 => SkyKind.overcast,
+  45 || 48 => SkyKind.fog,
+  51 || 53 || 55 || 56 || 57 => SkyKind.drizzle,
+  61 || 63 || 80 || 81 => SkyKind.rain,
+  65 || 66 || 67 || 82 => SkyKind.heavyRain,
+  71 || 73 || 75 || 77 || 85 || 86 => SkyKind.snow,
+  95 || 96 || 99 => SkyKind.thunder,
+  _ => SkyKind.fewClouds,
+};
+
+/// Top-to-bottom sky gradient for a condition and time of day, shared
+/// by the weather screen and the weather-styled PIN pad.
+List<Color> skyGradientColors(int code, bool isDay) {
+  final kind = skyKindForCode(code);
+  if (!isDay) {
+    return switch (kind) {
+      SkyKind.clear => const [Color(0xFF0B1026), Color(0xFF27356B)],
+      SkyKind.fewClouds => const [Color(0xFF10182E), Color(0xFF2E3D66)],
+      SkyKind.fog => const [Color(0xFF232A33), Color(0xFF49525C)],
+      SkyKind.snow => const [Color(0xFF1C2733), Color(0xFF46586B)],
+      _ => const [Color(0xFF131C2E), Color(0xFF35486B)],
+    };
+  }
+  return switch (kind) {
+    SkyKind.clear => const [Color(0xFF2F6DB3), Color(0xFF7FA8D0)],
+    SkyKind.fewClouds => const [Color(0xFF3570AC), Color(0xFF87A9CC)],
+    SkyKind.overcast => const [Color(0xFF5B7186), Color(0xFF93A5B5)],
+    SkyKind.fog => const [Color(0xFF77828C), Color(0xFFA9B2B8)],
+    SkyKind.drizzle ||
+    SkyKind.rain => const [Color(0xFF46617E), Color(0xFF7E97AE)],
+    SkyKind.heavyRain ||
+    SkyKind.thunder => const [Color(0xFF374C63), Color(0xFF687E94)],
+    SkyKind.snow => const [Color(0xFF6E8CAE), Color(0xFFB9C9D9)],
+  };
+}
+
+/// The small sky element that marks one entered PIN digit on the
+/// weather-styled pad, matched to what the real sky is doing: a
+/// raindrop while it rains, a snowflake in snow, a sun on a clear
+/// day, a star on a clear night, a little cloud otherwise. It reads
+/// as ordinary weather decoration to anyone else.
+IconData pinProgressIcon(int code, bool isDay) {
+  final kind = skyKindForCode(code);
+  return switch (kind) {
+    SkyKind.drizzle ||
+    SkyKind.rain ||
+    SkyKind.heavyRain ||
+    SkyKind.thunder => Icons.water_drop,
+    SkyKind.snow => Icons.ac_unit,
+    SkyKind.clear => isDay ? Icons.wb_sunny : Icons.star,
+    _ => Icons.cloud,
+  };
 }
 
 /// Human label and icon for a WMO weather code (Open-Meteo).
@@ -136,7 +223,7 @@ abstract class WeatherService {
   static const String _url =
       'https://api.open-meteo.com/v1/forecast'
       '?latitude=54.4436&longitude=-124.2481'
-      '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m'
+      '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day'
       '&daily=weather_code,temperature_2m_max,temperature_2m_min'
       '&timezone=America%2FVancouver&forecast_days=5';
 
@@ -154,6 +241,7 @@ abstract class WeatherService {
       final code = current['weather_code'];
       final humidity = current['relative_humidity_2m'];
       final windSpeed = current['wind_speed_10m'];
+      final isDayRaw = current['is_day'];
       final times = daily['time'];
       final codes = daily['weather_code'];
       final maxes = daily['temperature_2m_max'];
@@ -186,13 +274,17 @@ abstract class WeatherService {
           ),
         );
       }
+      final now = DateTime.now();
       return WeatherReport(
         temperature: temperature.toDouble(),
         code: code,
         humidity: humidity,
         windSpeed: windSpeed.toDouble(),
         days: days,
-        fetchedAt: DateTime.now(),
+        fetchedAt: now,
+        // Open-Meteo reports is_day as 1 or 0; if a response ever
+        // omits it, fall back to a rough daylight guess.
+        isDay: isDayRaw is num ? isDayRaw != 0 : now.hour >= 7 && now.hour < 19,
       );
     } on Exception {
       return null;

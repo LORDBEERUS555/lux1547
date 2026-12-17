@@ -27,6 +27,16 @@ class WhatsNewEntry {
 /// The changelog, newest first.
 const List<WhatsNewEntry> whatsNewChangelog = [
   WhatsNewEntry(
+    version: '21.3.11',
+    title: 'The weather comes alive — and keeps your secret better',
+    points: [
+      'The Weather disguise now shows the real Fort St. James sky, alive: clouds drift (faster when the real wind picks up), rain falls only when it is really raining, snow when it is really snowing, and the sun or moon follows the actual time of day. It quietly re-checks the weather every ten minutes, so it never sits frozen on yesterday\'s sky.',
+      'A small bird now rests in one corner of the weather screen. To anyone else it is just scenery. To you, it marks the next corner of your unlock sequence — after each correct tap it flutters along to the next corner, and if you wander off mid-sequence it forgives the attempt and drifts back to the start.',
+      'Coming in through the Weather gate, the PIN pad floats over the sky itself, and every digit you enter adds a little piece of the real weather — a sun, a cloud, a star, a raindrop or a snowflake — instead of plain PIN dots. The keys are bigger frosted-glass targets with a bright flash when a press lands.',
+      'Every PIN press now answers with a light tick you can feel, on the ordinary pad too — no more guessing whether a digit registered.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '21.3.10',
     title: 'Checker: photos read the gentle way on PC',
     points: [

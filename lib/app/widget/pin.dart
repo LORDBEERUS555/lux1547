@@ -15,6 +15,8 @@ class PinEntry extends StatefulWidget {
     this.extraKey,
     this.message,
     this.onCancel,
+    this.weatherStyle = false,
+    this.skyIcon,
   });
 
   final String title;
@@ -22,6 +24,18 @@ class PinEntry extends StatefulWidget {
   final Widget? extraKey;
   final String? message;
   final VoidCallback? onCancel;
+
+  /// Lux1547: the weather-disguise styling, used when the session
+  /// came in through the Weather gate. Keys become frosted sky keys
+  /// and entered digits gather as little sky elements (clouds,
+  /// stars, raindrops…) under the title instead of PIN dots, so the
+  /// pad never breaks costume. The digits themselves are never
+  /// displayed either way.
+  final bool weatherStyle;
+
+  /// The sky element shown per entered digit in weather style.
+  /// Defaults to a cloud by day and a star by night.
+  final IconData? skyIcon;
 
   @override
   State<PinEntry> createState() => _PinEntryState();
@@ -69,6 +83,9 @@ class _PinEntryState extends State<PinEntry> {
       _pin = '';
     }
     if (_pin.length >= pinLength) return;
+    // A light tick per press that actually registers, so a tap is
+    // never a guess even when the pad gives little away visually.
+    HapticFeedback.lightImpact();
     setState(() => _pin += digit);
     if (_pin.length == pinLength) {
       final String? error = widget.onEntered(_pin);
@@ -78,6 +95,7 @@ class _PinEntryState extends State<PinEntry> {
 
   void _delete() {
     if (_pin.isEmpty) return;
+    HapticFeedback.selectionClick();
     setState(() {
       _error = null;
       _pin = _pin.substring(0, _pin.length - 1);
@@ -107,20 +125,54 @@ class _PinEntryState extends State<PinEntry> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String? line = _error ?? widget.message;
-    Widget key(String digit) => PinKey(
-      onTap: () => _digit(digit),
-      child: Text(digit, style: const TextStyle(fontSize: 26)),
-    );
+    final bool weather = widget.weatherStyle;
+    Widget key(String digit) => weather
+        ? SkyPinKey(
+            onTap: () => _digit(digit),
+            child: Text(
+              digit,
+              style: const TextStyle(fontSize: 28, color: Colors.white),
+            ),
+          )
+        : PinKey(
+            onTap: () => _digit(digit),
+            child: Text(digit, style: const TextStyle(fontSize: 26)),
+          );
+    final Widget deleteKey = weather
+        ? SkyPinKey(
+            surface: false,
+            onTap: _delete,
+            child: const Icon(Icons.backspace, color: Colors.white70),
+          )
+        : PinKey(
+            surface: false,
+            onTap: _delete,
+            child: Icon(Icons.backspace, color: dimTextColor(context)),
+          );
     final Widget heading = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           widget.title,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(height: 32 / 24),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            height: 32 / 24,
+            color: weather ? Colors.white : null,
+          ),
         ),
         const SizedBox(height: 28),
-        PinDots(filled: _pin.length, error: _error != null),
+        if (weather)
+          SkyPinProgress(
+            filled: _pin.length,
+            error: _error != null,
+            icon:
+                widget.skyIcon ??
+                (DateTime.now().hour >= 7 && DateTime.now().hour < 19
+                    ? Icons.cloud
+                    : Icons.star),
+          )
+        else
+          PinDots(filled: _pin.length, error: _error != null),
         const SizedBox(height: 16),
         SizedBox(
           height: 20,
@@ -132,6 +184,8 @@ class _PinEntryState extends State<PinEntry> {
                     fontSize: 14,
                     color: _error != null
                         ? Theme.of(context).colorScheme.error
+                        : weather
+                        ? Colors.white70
                         : dimTextColor(context),
                   ),
                 ),
@@ -153,15 +207,7 @@ class _PinEntryState extends State<PinEntry> {
           ),
         Row(
           spacing: 10,
-          children: [
-            widget.extraKey ?? const Spacer(),
-            key('0'),
-            PinKey(
-              surface: false,
-              onTap: _delete,
-              child: Icon(Icons.backspace, color: dimTextColor(context)),
-            ),
-          ],
+          children: [widget.extraKey ?? const Spacer(), key('0'), deleteKey],
         ),
       ],
     );
@@ -275,6 +321,94 @@ class PinDots extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Lux1547: a frosted sky key for the weather-styled PIN pad —
+/// bigger than an ordinary PIN key, with a bright brief flash on
+/// press so a tap is easy to feel and see without ever showing
+/// anything about the PIN itself.
+class SkyPinKey extends StatelessWidget {
+  const SkyPinKey({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.surface = true,
+  });
+
+  final VoidCallback onTap;
+  final Widget child;
+  final bool surface;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: SizedBox(
+      height: 76,
+      child: Material(
+        color: surface
+            ? Colors.white.withValues(alpha: 0.12)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(38),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(38),
+          splashColor: Colors.white.withValues(alpha: 0.35),
+          highlightColor: Colors.white.withValues(alpha: 0.18),
+          child: Center(child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Lux1547: PIN progress for the weather-styled pad. Each entered
+/// digit adds one small sky element — a cloud, a star, a raindrop,
+/// a snowflake, whichever the real weather is doing — in a row under
+/// the title. It reads as a decorative weather strip to anyone else
+/// and as a digit count to Mal. No dots, no digits.
+class SkyPinProgress extends StatelessWidget {
+  const SkyPinProgress({
+    super.key,
+    required this.filled,
+    required this.icon,
+    this.error = false,
+  });
+
+  final int filled;
+  final IconData icon;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = error
+        ? Theme.of(context).colorScheme.error
+        : Colors.white;
+    return SizedBox(
+      height: 30,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 10,
+        children: [
+          for (int i = 0; i < filled; i++)
+            TweenAnimationBuilder<double>(
+              key: ValueKey(i),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutBack,
+              builder: (context, value, child) => Opacity(
+                opacity: value.clamp(0, 1),
+                child: Transform.scale(scale: value, child: child),
+              ),
+              child: Icon(
+                icon,
+                size: 26,
+                color: color.withValues(alpha: 0.95),
+                shadows: const [Shadow(color: Colors.black26, blurRadius: 6)],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

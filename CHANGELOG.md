@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [21.3.11+126] - 2026-12-17
+### Added
+- Living weather disguise: the Weather screen's sky now animates the real Fort St. James conditions from Open-Meteo — drifting clouds (faster in real wind), rain, snow, fog and the occasional thunderstorm flash, with the sun or moon following the report's actual day/night. The report refreshes itself every 10 minutes while the screen is open
+- A small bird rests in one corner of the weather screen. It is scenery to anyone else; to the owner it quietly marks the next corner of the unlock sequence and flutters to the following corner after each correct tap. A half-finished sequence forgives itself after a few seconds and the bird returns to the start
+- Weather-styled PIN pad for sessions that came in through the Weather gate: the PIN is entered over the sky, and each digit adds a little sky element matched to the real weather (sun, cloud, star, raindrop or snowflake) instead of PIN dots. Keys are larger frosted-glass targets with a bright press flash
+### Changed
+- PIN entry now gives a light haptic tick for every registered digit (and a softer one for delete), on both the ordinary and weather-styled pads
+
 ## [21.2.5+113] - 2026-12-11
 ### Added
 - About to Cum button: one tap deals a random favourite (or favourite-artist post) full-screen from a pre-warmed pool; tap again for another
