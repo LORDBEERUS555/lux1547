@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [21.3.12+127] - 2026-12-17
+### Changed
+- The weather screen's corner bird is now a flock: birds perch at all four corners and at a couple of other spots in the sky. Only the bird at the next corner of the unlock sequence gives itself away — it hops and pecks every few seconds while the rest of the flock sits still — and the restless behaviour moves to the next corner's bird after each correct tap. A lone bird gliding corner to corner read as a guide; one fidgety bird among still ones is just birds
+
 ## [21.3.11+126] - 2026-12-17
 ### Added
 - Living weather disguise: the Weather screen's sky now animates the real Fort St. James conditions from Open-Meteo — drifting clouds (faster in real wind), rain, snow, fog and the occasional thunderstorm flash, with the sun or moon following the report's actual day/night. The report refreshes itself every 10 minutes while the screen is open

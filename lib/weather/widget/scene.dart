@@ -342,16 +342,37 @@ class _SkyPainter extends CustomPainter {
       oldDelegate.windSpeed != windSpeed;
 }
 
-/// The tell: a small bird resting in one corner of the weather
-/// screen. To anyone glancing at the phone it is scenery decoration.
-/// To Mal it marks the next corner of the unlock sequence — when a
-/// corner is tapped correctly the bird flutters over to the next
-/// one, and when the sequence resets it quietly returns to the
-/// start. It carries no label and never explains itself.
+/// One bird of the weather screen's flock. Birds perch in all four
+/// corners and at a couple of other spots in the scene, pure scenery
+/// to anyone glancing at the phone. They all idle the same way —
+/// a slow, subtle breathing bob, wing nearly still.
+///
+/// The tell: exactly one bird is the guide, the one perched at the
+/// next corner of the unlock sequence. Only it moves with purpose:
+/// every few seconds it does a small hop, then a head-peck, while
+/// the rest of the flock sits still. After a correct corner tap the
+/// restless behaviour moves to the bird at the following corner;
+/// a wrong tap or an abandoned sequence sends it back to the first
+/// corner's bird. Nothing is labelled and nothing explains itself —
+/// a lone bird gliding corner to corner would be a signpost, but a
+/// flock with one fidgety member is just birds.
 class CornerBird extends StatefulWidget {
-  const CornerBird({super.key, required this.isDay});
+  const CornerBird({
+    super.key,
+    required this.isDay,
+    this.guide = false,
+    this.facingLeft = false,
+  });
 
   final bool isDay;
+
+  /// Whether this bird is the current guide: it hops and pecks
+  /// while the rest of the flock only breathes.
+  final bool guide;
+
+  /// Perch variety, so the flock does not look stamped out: birds
+  /// on the right side of the scene face into the screen.
+  final bool facingLeft;
 
   @override
   State<CornerBird> createState() => _CornerBirdState();
@@ -359,57 +380,134 @@ class CornerBird extends StatefulWidget {
 
 class _CornerBirdState extends State<CornerBird>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _flap = AnimationController(
+  late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat(reverse: true);
+    duration: _cycleFor(widget.guide),
+  );
+
+  static Duration _cycleFor(bool guide) => guide
+      ? const Duration(milliseconds: 3000)
+      : const Duration(milliseconds: 5200);
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  void _run() => _anim.repeat(reverse: !widget.guide);
+
+  @override
+  void didUpdateWidget(CornerBird oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.guide != widget.guide) {
+      // The fidget moves to another bird: this one changes tempo
+      // and behaviour to match its new role.
+      _anim.duration = _cycleFor(widget.guide);
+      _run();
+    }
+  }
 
   @override
   void dispose() {
-    _flap.dispose();
+    _anim.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _flap,
-      builder: (context, child) => CustomPaint(
-        painter: _BirdPainter(
-          flap: _flap.value,
-          color: widget.isDay
-              ? const Color(0xFF22344E).withValues(alpha: 0.75)
-              : const Color(0xFFE8ECF5).withValues(alpha: 0.85),
-        ),
-        child: const SizedBox.expand(),
-      ),
+      animation: _anim,
+      builder: (context, child) {
+        final v = _anim.value;
+        double hop = 0;
+        double peck = 0;
+        double wing;
+        double bob;
+        if (widget.guide) {
+          // One cycle: a hop in the first fifth, a head-peck a
+          // little later, then stillness until the cycle repeats.
+          if (v < 0.22) {
+            hop = sin(3.14159 * (v / 0.22));
+          }
+          if (v >= 0.45 && v < 0.62) {
+            peck = sin(3.14159 * ((v - 0.45) / 0.17));
+          }
+          wing = hop > 0 ? hop : 0.12 + 0.1 * sin(v * 6.2832);
+          bob = hop > 0 ? 0 : sin(v * 6.2832) * 0.5;
+        } else {
+          // The flock at rest: a slow breathing bob, wing barely
+          // stirring. Alive, but saying nothing.
+          wing = 0.1 + v * 0.15;
+          bob = v * 0.9;
+        }
+        return CustomPaint(
+          painter: _BirdPainter(
+            hop: hop,
+            peck: peck,
+            wing: wing,
+            bob: bob,
+            facingLeft: widget.facingLeft,
+            color: widget.isDay
+                ? const Color(0xFF22344E).withValues(alpha: 0.75)
+                : const Color(0xFFE8ECF5).withValues(alpha: 0.85),
+          ),
+          child: const SizedBox.expand(),
+        );
+      },
     );
   }
 }
 
 class _BirdPainter extends CustomPainter {
-  const _BirdPainter({required this.flap, required this.color});
+  const _BirdPainter({
+    required this.hop,
+    required this.peck,
+    required this.wing,
+    required this.bob,
+    required this.facingLeft,
+    required this.color,
+  });
 
-  final double flap;
+  /// 0..1 hop lift (guide bird only).
+  final double hop;
+
+  /// 0..1 head-peck dip (guide bird only).
+  final double peck;
+
+  /// 0..1 wing lift.
+  final double wing;
+
+  /// Idle breathing offset, in logical pixels.
+  final double bob;
+
+  final bool facingLeft;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (facingLeft) {
+      canvas.save();
+      canvas.translate(size.width / 2, 0);
+      canvas.scale(-1, 1);
+      canvas.translate(-size.width / 2, 0);
+    }
     final paint = Paint()..color = color;
     final cx = size.width / 2;
-    final cy = size.height / 2 + sin(flap * 3.14) * 1.2;
+    final cy = size.height / 2 + bob - hop * 7;
     // Body.
     canvas.drawOval(
       Rect.fromCenter(center: Offset(cx, cy), width: 17, height: 11),
       paint,
     );
-    // Head.
-    canvas.drawCircle(Offset(cx + 8, cy - 5), 4.6, paint);
-    // Beak.
+    // Head, dipping when the bird pecks.
+    final headY = cy - 5 + peck * 3.2;
+    canvas.drawCircle(Offset(cx + 8, headY), 4.6, paint);
+    // Beak, tipping down with the peck.
     final beak = Path()
-      ..moveTo(cx + 12, cy - 5)
-      ..lineTo(cx + 16.5, cy - 3.6)
-      ..lineTo(cx + 12, cy - 2.4)
+      ..moveTo(cx + 12, headY - 0.6)
+      ..lineTo(cx + 16.5, headY + 0.8 + peck * 1.6)
+      ..lineTo(cx + 12, headY + 2)
       ..close();
     canvas.drawPath(beak, paint);
     // Tail.
@@ -419,17 +517,25 @@ class _BirdPainter extends CustomPainter {
       ..lineTo(cx - 13, cy + 2.5)
       ..close();
     canvas.drawPath(tail, paint);
-    // Wing, rising and settling with the flap cycle.
-    final wingLift = 3 + flap * 5;
-    final wing = Path()
+    // Wing: flaps hard during the hop, barely stirs at rest.
+    final wingLift = 3 + wing * 5;
+    final wingPath = Path()
       ..moveTo(cx - 2, cy - 3)
       ..quadraticBezierTo(cx - 4, cy - 4 - wingLift, cx - 10, cy - 2 - wingLift)
       ..quadraticBezierTo(cx - 5, cy + 1, cx + 1, cy - 1)
       ..close();
-    canvas.drawPath(wing, paint);
+    canvas.drawPath(wingPath, paint);
+    if (facingLeft) {
+      canvas.restore();
+    }
   }
 
   @override
   bool shouldRepaint(_BirdPainter oldDelegate) =>
-      oldDelegate.flap != flap || oldDelegate.color != color;
+      oldDelegate.hop != hop ||
+      oldDelegate.peck != peck ||
+      oldDelegate.wing != wing ||
+      oldDelegate.bob != bob ||
+      oldDelegate.facingLeft != facingLeft ||
+      oldDelegate.color != color;
 }

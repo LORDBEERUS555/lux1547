@@ -14,9 +14,11 @@ import 'package:flutter/services.dart';
 /// The real app is reached by tapping the four corners of the screen
 /// in order — top-left, top-right, bottom-right, bottom-left. A wrong
 /// tap resets the sequence silently; nothing on screen hints that a
-/// pattern exists. The only guide is the little bird resting in one
-/// corner: it sits at the next corner to tap and flutters over as
-/// the sequence advances. To anyone else it is scenery.
+/// pattern exists. The only guide is hidden in the flock of little
+/// birds perched around the scene: the one at the next corner to tap
+/// is restless — it hops and pecks every few seconds while the rest
+/// sit still — and the fidget moves corner to corner as the sequence
+/// advances. To anyone else it is just birds being birds.
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({super.key, required this.onUnlock});
 
@@ -30,7 +32,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
   static const List<int> _sequence = [0, 1, 2, 3];
 
   /// A half-finished sequence forgives itself after this long, and
-  /// the bird quietly returns to the first corner.
+  /// the fidget quietly returns to the first corner's bird.
   static const Duration _abandonAfter = Duration(seconds: 6);
 
   int _progress = 0;
@@ -73,7 +75,8 @@ class _WeatherScreenState extends State<WeatherScreen> {
   void _cornerTap(int corner) {
     if (corner == _sequence[_progress]) {
       // Only Mal can feel this: a faint tick confirms the tap landed
-      // and the bird moving confirms it was the right corner.
+      // and the fidget moving to the next corner's bird confirms it
+      // was the right corner.
       HapticFeedback.selectionClick();
       _progress += 1;
       if (_progress == _sequence.length) {
@@ -94,14 +97,67 @@ class _WeatherScreenState extends State<WeatherScreen> {
     }
   }
 
-  /// Where the bird rests for the corner the sequence wants next.
-  (double, double) _birdOffset(Size size) {
-    const bird = 38.0;
+  /// One perched bird of the flock. [guide] marks the single
+  /// restless bird — the one at the corner the sequence wants next.
+  Widget _perchedBird({
+    double? left,
+    double? right,
+    double? top,
+    double? bottom,
+    bool guide = false,
+    bool facingLeft = false,
+    required bool isDay,
+  }) {
+    return Positioned(
+      left: left,
+      right: right,
+      top: top,
+      bottom: bottom,
+      width: 38,
+      height: 38,
+      child: IgnorePointer(
+        child: CornerBird(isDay: isDay, guide: guide, facingLeft: facingLeft),
+      ),
+    );
+  }
+
+  /// The whole flock: a bird perched at every corner plus a couple
+  /// elsewhere in the sky, so the guide bird has company to hide in.
+  List<Widget> _flock(Size size, bool isDay) {
     const inset = 30.0;
-    final corner = _sequence[_progress];
-    final left = corner == 0 || corner == 3 ? inset : size.width - inset - bird;
-    final top = corner == 0 || corner == 1 ? inset : size.height - inset - bird;
-    return (left, top);
+    final next = _sequence[_progress];
+    return [
+      _perchedBird(left: inset, top: inset, guide: next == 0, isDay: isDay),
+      _perchedBird(
+        right: inset,
+        top: inset,
+        guide: next == 1,
+        facingLeft: true,
+        isDay: isDay,
+      ),
+      _perchedBird(
+        right: inset,
+        bottom: inset,
+        guide: next == 2,
+        facingLeft: true,
+        isDay: isDay,
+      ),
+      _perchedBird(left: inset, bottom: inset, guide: next == 3, isDay: isDay),
+      // Decoys: one keeping the sun (or moon) company, one watching
+      // from the right-hand sky. Never guides, never anything but
+      // scenery.
+      _perchedBird(
+        left: size.width * 0.64,
+        top: size.height * 0.1,
+        isDay: isDay,
+      ),
+      _perchedBird(
+        left: size.width * 0.86,
+        top: size.height * 0.44,
+        facingLeft: true,
+        isDay: isDay,
+      ),
+    ];
   }
 
   Widget _cornerZone(int corner, Alignment alignment) {
@@ -248,17 +304,11 @@ class _WeatherScreenState extends State<WeatherScreen> {
                 ),
               ),
             ),
-            // The tell: a little bird resting at the next corner the
-            // sequence wants. Scenery to anyone else; a guide to Mal.
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 550),
-              curve: Curves.easeInOut,
-              left: _birdOffset(MediaQuery.sizeOf(context)).$1,
-              top: _birdOffset(MediaQuery.sizeOf(context)).$2,
-              width: 38,
-              height: 38,
-              child: IgnorePointer(child: CornerBird(isDay: isDay)),
-            ),
+            // The flock: birds perched all around the scene. The
+            // tell is that exactly one of them — the one at the next
+            // corner — hops and pecks while the rest sit still.
+            // Scenery to anyone else; a guide to Mal.
+            ..._flock(MediaQuery.sizeOf(context), isDay),
             _cornerZone(0, Alignment.topLeft),
             _cornerZone(1, Alignment.topRight),
             _cornerZone(2, Alignment.bottomRight),

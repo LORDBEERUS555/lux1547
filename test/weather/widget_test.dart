@@ -58,12 +58,19 @@ void main() {
     await tester.pump();
   }
 
-  // Tap a corner, then let the bird's glide start and finish.
+  // Tap a corner and let the screen settle.
   Future<void> tapCorner(WidgetTester tester, Offset at) async {
     await tester.tapAt(at);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
   }
+
+  // The guide is the one restless bird: exactly one CornerBird in
+  // the flock carries the guide flag at any time.
+  Finder guideBird() =>
+      find.byWidgetPredicate((w) => w is CornerBird && w.guide);
+
+  Offset guideCenter(WidgetTester tester) => tester.getCenter(guideBird());
 
   // The default test surface is 800x600; corners sit inside the
   // 104x104 tap zones.
@@ -72,20 +79,56 @@ void main() {
   const bottomRight = Offset(776, 576);
   const bottomLeft = Offset(24, 576);
 
-  testWidgets('the bird rests at the first corner and follows the sequence', (
+  testWidgets('a flock of birds perches at all four corners', (tester) async {
+    await show(tester, () {});
+
+    // Four corner birds plus two decoys elsewhere in the scene.
+    expect(find.byType(CornerBird), findsNWidgets(6));
+
+    final centers = tester
+        .widgetList<CornerBird>(find.byType(CornerBird))
+        .map((bird) => tester.getCenter(find.byWidget(bird)))
+        .toList();
+    bool near(double dx, double dy) =>
+        centers.any((c) => (c.dx - dx).abs() < 60 && (c.dy - dy).abs() < 60);
+    expect(near(49, 49), isTrue, reason: 'a bird at the top-left corner');
+    expect(near(751, 49), isTrue, reason: 'a bird at the top-right corner');
+    expect(near(751, 551), isTrue, reason: 'a bird at the bottom-right');
+    expect(near(49, 551), isTrue, reason: 'a bird at the bottom-left corner');
+
+    // Let the screen's startup work run out before unmounting.
+    await tester.pump(const Duration(seconds: 1));
+    await unmount(tester);
+  });
+
+  testWidgets('exactly one bird is the guide, starting at the first corner', (
     tester,
   ) async {
     await show(tester, () {});
 
-    Offset bird() => tester.getCenter(find.byType(CornerBird));
+    expect(guideBird(), findsOneWidget);
+    expect(guideCenter(tester).dx, lessThan(100));
+    expect(guideCenter(tester).dy, lessThan(100));
 
-    expect(bird().dx, lessThan(100));
-    expect(bird().dy, lessThan(100));
+    await tester.pump(const Duration(seconds: 1));
+    await unmount(tester);
+  });
+
+  testWidgets('the hop moves to the next corner bird after a correct tap', (
+    tester,
+  ) async {
+    await show(tester, () {});
 
     await tapCorner(tester, topLeft);
 
-    expect(bird().dx, greaterThan(700));
-    expect(bird().dy, lessThan(100));
+    expect(guideBird(), findsOneWidget);
+    expect(guideCenter(tester).dx, greaterThan(700));
+    expect(guideCenter(tester).dy, lessThan(100));
+
+    await tapCorner(tester, topRight);
+
+    expect(guideCenter(tester).dx, greaterThan(700));
+    expect(guideCenter(tester).dy, greaterThan(500));
 
     await unmount(tester);
   });
@@ -105,7 +148,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a wrong corner sends the bird back to the start', (
+  testWidgets('a wrong corner sends the guide back to the first corner', (
     tester,
   ) async {
     var unlocked = false;
@@ -115,9 +158,9 @@ void main() {
     // Bottom-right is not next; the sequence silently resets.
     await tapCorner(tester, bottomRight);
 
-    final bird = tester.getCenter(find.byType(CornerBird));
-    expect(bird.dx, lessThan(100));
-    expect(bird.dy, lessThan(100));
+    expect(guideBird(), findsOneWidget);
+    expect(guideCenter(tester).dx, lessThan(100));
+    expect(guideCenter(tester).dy, lessThan(100));
 
     // And the full sequence is needed again from the top.
     await tester.tapAt(topRight);
@@ -133,20 +176,22 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('an abandoned sequence resets after a pause', (tester) async {
+  testWidgets('an abandoned sequence resets the guide after a pause', (
+    tester,
+  ) async {
     await show(tester, () {});
 
     await tapCorner(tester, topLeft);
-    expect(tester.getCenter(find.byType(CornerBird)).dx, greaterThan(700));
+    expect(guideCenter(tester).dx, greaterThan(700));
 
     // Leave it half-finished for longer than the forgive window.
     await tester.pump(const Duration(seconds: 7));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
 
-    final bird = tester.getCenter(find.byType(CornerBird));
-    expect(bird.dx, lessThan(100));
-    expect(bird.dy, lessThan(100));
+    expect(guideBird(), findsOneWidget);
+    expect(guideCenter(tester).dx, lessThan(100));
+    expect(guideCenter(tester).dy, lessThan(100));
 
     await unmount(tester);
   });

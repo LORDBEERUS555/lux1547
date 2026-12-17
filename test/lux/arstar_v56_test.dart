@@ -115,31 +115,31 @@ void main() {
     test('entries since an unknown old version are just the newest', () {
       final entries = whatsNewEntriesSince('21.3.5');
       expect(entries, hasLength(1));
-      expect(entries.single.version, '21.3.10');
+      expect(entries.single.version, '21.3.12');
     });
 
     test('entries since the current version are empty', () {
-      expect(whatsNewEntriesSince('21.3.10'), isEmpty);
+      expect(whatsNewEntriesSince('21.3.12'), isEmpty);
     });
 
-    test('entries since v5.7.1 are just the v5.7.2 entry', () {
-      final entries = whatsNewEntriesSince('21.3.9');
+    test('entries since 21.3.11 are just the 21.3.12 entry', () {
+      final entries = whatsNewEntriesSince('21.3.11');
       expect(entries, hasLength(1));
-      expect(entries.single.version, '21.3.10');
+      expect(entries.single.version, '21.3.12');
     });
 
-    test('entries since v5.7 are the v5.7.2 and v5.7.1 entries', () {
-      final entries = whatsNewEntriesSince('21.3.8');
+    test('entries since 21.3.10 are the 21.3.12 and 21.3.11 entries', () {
+      final entries = whatsNewEntriesSince('21.3.10');
       expect(entries, hasLength(2));
-      expect(entries.first.version, '21.3.10');
-      expect(entries.last.version, '21.3.9');
+      expect(entries.first.version, '21.3.12');
+      expect(entries.last.version, '21.3.11');
     });
 
-    test('entries since v5.6 are the v5.7.2, v5.7.1 and v5.7 entries', () {
-      final entries = whatsNewEntriesSince('21.3.7');
+    test('entries since 21.3.9 are the three newest entries', () {
+      final entries = whatsNewEntriesSince('21.3.9');
       expect(entries, hasLength(3));
-      expect(entries.first.version, '21.3.10');
-      expect(entries.last.version, '21.3.8');
+      expect(entries.first.version, '21.3.12');
+      expect(entries.last.version, '21.3.10');
     });
 
     test('the credits name the real projects', () {

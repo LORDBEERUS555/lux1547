@@ -27,6 +27,13 @@ class WhatsNewEntry {
 /// The changelog, newest first.
 const List<WhatsNewEntry> whatsNewChangelog = [
   WhatsNewEntry(
+    version: '21.3.12',
+    title: 'The bird brought friends',
+    points: [
+      'The little bird on the Weather screen was too easy to spot doing its job, so now it has company: a whole flock perches around the scene — one at every corner and a couple more in the sky. They all sit still and breathe, except one. The bird at the next corner of your unlock sequence is the restless one: it hops and pecks every few seconds while the others stay quiet, and after each correct tap the fidget moves on to the next corner\'s bird. To anyone glancing at your phone, it is just birds.',
+    ],
+  ),
+  WhatsNewEntry(
     version: '21.3.11',
     title: 'The weather comes alive — and keeps your secret better',
     points: [
